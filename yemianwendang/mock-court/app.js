@@ -877,8 +877,15 @@ let displayedChars = 0;
 let pendingDone = false; // 流已结束但文字仍在打字中
 const TYPE_SPEED = 130; // 每字间隔毫秒数（越大越慢）
 
+// 思考气泡（3个点）最短展示时长：模型首字太快时（如 ~160ms）3点一闪而过等同于没有，
+// 强制先展示满此时长再启动打字机，让用户能看到"正在思考"动画（场景气泡的3个点会同步延长）
+const MIN_THINK_MS = 700;
+let thinkStartAt = 0;
+let thinkStartTimer = null;
+
 function stopTypewriter() {
   if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+  if (thinkStartTimer) { clearTimeout(thinkStartTimer); thinkStartTimer = null; }
 }
 
 // 流结束且打字队列打完后，统一收尾：记录发言、安排气泡隐藏
@@ -939,6 +946,7 @@ function renderMessage(action, data) {
     stopTypewriter();
     pendingFullText = '';
     displayedChars = 0;
+    thinkStartAt = Date.now(); // 本条思考气泡开始展示的时刻
 
     focusRole(data.role, data.step, data.takeover);
     liveDot.classList.add('on');
@@ -964,7 +972,7 @@ function renderMessage(action, data) {
 
     currentContent = document.createElement('div');
     currentContent.className = 'bubble';
-    currentContent.innerHTML = '<span class="loading-dots">正在思考</span>';
+    currentContent.innerHTML = '<span class="loading-dots">正在思考<i></i><i></i><i></i></span>';
 
     body.appendChild(meta);
     body.appendChild(currentContent);
@@ -988,17 +996,26 @@ function renderMessage(action, data) {
   }
 
   if (action === 'update') {
-    // 后端每次只推送增量字符：追加到打字机队列，避免整段覆盖或重复渲染
-    if (!data.content) return;
     pendingFullText += data.content;
     if (currentMeta) currentMeta.content += data.content;
-    startTypewriter();
+    // 首字来得太快时，先让"正在思考"3点展示满最短时长，再启动打字机逐字输出
+    const remain = MIN_THINK_MS - (Date.now() - thinkStartAt);
+    if (remain > 0 && !thinkStartTimer) {
+      thinkStartTimer = setTimeout(() => {
+        thinkStartTimer = null;
+        startTypewriter();
+      }, remain);
+    } else {
+      startTypewriter();
+    }
     return;
   }
 
   if (action === 'done') {
     // 流结束：不瞬间补全，标记后等打字队列自然打完再收尾
     pendingDone = true;
+    // 若仍在等待思考最短时长，等延迟启动打字机后由其打完自然收尾，不提前 finalize（否则文字丢失）
+    if (thinkStartTimer) return;
     if (!typewriterTimer) finalizeCurrentMessage();
     return;
   }
@@ -1033,6 +1050,8 @@ stopBtn.onclick = () => {
   stopBtn.disabled = true;
   liveDot.classList.remove('on');
 
+  // 清理思考延迟定时器，避免中止后仍触发打字机覆盖中止提示
+  if (thinkStartTimer) { clearTimeout(thinkStartTimer); thinkStartTimer = null; }
   // 标记被打断的当前发言
   if (currentContent && currentMeta && !currentMeta.content) {
     currentContent.textContent = '（庭审已中止）';
