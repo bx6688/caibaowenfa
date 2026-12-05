@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -117,9 +117,12 @@
     </div>
 
     <script src="script.js"></script>
-<script>
+<script type="module">
+import { parseSSE } from './mock-court/sse-parser.js';
+
 document.addEventListener('DOMContentLoaded', function() {
-    const baseUrl = "https://caibaowenfa.onrender.com";
+    const isLocal = ['localhost', '127.0.0.1', '0.0.0.0'].includes(location.hostname);
+    const baseUrl = isLocal ? '' : 'https://caibaowenfa.onrender.com';
 
     const uploadBtn = document.getElementById('upload-contract-btn');
     const templateItems = document.querySelectorAll('.template-item');
@@ -145,63 +148,57 @@ document.addEventListener('DOMContentLoaded', function() {
                 if(!f) return;
                 const record = addRecentRecord(f.name);
                 resetResultActions();
-                resultBox.innerText = "文件上传中...";
-                const formData = new FormData();
-                formData.append("file",f);
-                const uploadResp = await fetch(`${baseUrl}/api/upload-coze-file`,{method:"POST",body:formData});
-                const upJson = await uploadResp.json();
-                console.log("上传返回：", upJson);
-                if(!uploadResp.ok){
-                    resultBox.innerText = "上传失败："+(upJson.msg || "未知错误");
-                    setRecordStatus(record, "审查失败", "status-issues");
-                    return;
-                }
-                // 上传成功，调用合同审查同步接口
                 showReviewThinking("正在执行合同审查，请耐心等待...");
-                const checkResp = await fetch(`${baseUrl}/api/workflow/contract`, {
-                    method:"POST",
-                    headers:{
-                        "Content-Type":"application/json"
-                    },
-                    body:JSON.stringify({
-                        workflow_id:"7701991444680769578",
-                        file_id: upJson.file_id
-                    })
-                });
-                const checkRes = await checkResp.json();
-                console.log("审查接口返回：", checkRes);
-                if(!checkResp.ok){
-                    const errMsg = checkRes.error?.msg || checkRes.error || checkRes.msg || "接口异常";
-                    resultBox.innerText = "审查失败：" + (typeof errMsg === "string" ? errMsg : JSON.stringify(errMsg));
-                    setRecordStatus(record, "审查失败", "status-issues");
-                    return;
-                }
-                // Coze业务异常（code非0时没有data字段）
-                if(checkRes.code && checkRes.code !== 0){
-                    resultBox.innerText = "审查失败：" + (checkRes.msg || "工作流执行失败");
-                    setRecordStatus(record, "审查失败", "status-issues");
-                    return;
-                }
-                // 解析外层字符串（兼容data为对象或缺失的情况）
-                let dataObj = {};
+                const formData = new FormData();
+                formData.append("file", f);
+                let resp;
                 try {
-                    if (typeof checkRes.data === "string") {
-                        dataObj = JSON.parse(checkRes.data);
-                    } else if (checkRes.data && typeof checkRes.data === "object") {
-                        dataObj = checkRes.data;
-                    }
-                } catch (parseErr) {
-                    console.log("审查结果解析失败：", checkRes.data);
+                    resp = await fetch(`${baseUrl}/api/legal/contract`, { method: "POST", body: formData });
+                } catch (err) {
+                    resultBox.innerText = "审查失败：网络异常，请稍后重试";
+                    setRecordStatus(record, "审查失败", "status-issues");
+                    return;
                 }
-                const fileUrl = dataObj.output;
-setRecordStatus(record, "审查完成", "status-completed");
-if(fileUrl){
-    targetFileUrl = fileUrl;
-    resultBox.innerText = "✅ 合同审查完成，文件已生成，可下载查看";
-    resultActions.style.display = "flex";
-}else{
-    resultBox.innerText = "⚠️ 审查完成，但没有读取到生成文件链接";
-}
+                if (!resp.ok || !resp.body) {
+                    let errMsg = "接口异常";
+                    try { const j = await resp.json(); errMsg = j.error || errMsg; } catch (e) {}
+                    resultBox.innerText = "审查失败：" + errMsg;
+                    setRecordStatus(record, "审查失败", "status-issues");
+                    return;
+                }
+                // 流式渲染审查报告（Markdown 文本）
+                resultBox.innerText = "";
+                let reportText = "";
+                let hasError = false;
+                try {
+                    await parseSSE(resp.body, ({ data, done }) => {
+                        if (done) return;
+                        if (!data) return;
+                        if (data.error) {
+                            hasError = true;
+                            resultBox.innerText = "审查失败：" + data.error;
+                            return;
+                        }
+                        if (data.content) {
+                            reportText += data.content;
+                            resultBox.innerText = reportText;
+                        }
+                    });
+                } catch (err) {
+                    hasError = true;
+                    resultBox.innerText = "审查失败：" + (err?.message || "流式读取异常");
+                }
+                if (hasError) {
+                    setRecordStatus(record, "审查失败", "status-issues");
+                    return;
+                }
+                setRecordStatus(record, "审查完成", "status-completed");
+                if (reportText.trim()) {
+                    targetFileUrl = reportText;
+                    resultActions.style.display = "flex";
+                } else {
+                    resultBox.innerText = "⚠️ 审查完成，但没有读取到报告内容";
+                }
 
             }
         });
@@ -351,6 +348,20 @@ if(fileUrl){
     // 下载生成的文件，固定命名为“合同审查报告”
     async function downloadTargetFile() {
         if (!targetFileUrl) return;
+        // 模型链模式：targetFileUrl 存的是报告文本，直接下载为 Markdown
+        if (!/^https?:\/\//i.test(targetFileUrl)) {
+            const blob = new Blob([targetFileUrl], { type: 'text/markdown;charset=utf-8' });
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = '合同审查报告.md';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+            return;
+        }
+        // 兼容旧的远程文件链接
         try {
             const resp = await fetch(getProxyUrl(targetFileUrl));
             if (!resp.ok) throw new Error('下载失败');
