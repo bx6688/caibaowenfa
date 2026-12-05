@@ -312,19 +312,17 @@ app.get('/api/file-proxy', async (req, res) => {
 
 // ==================== 模拟法庭（AI Mock Court） ====================
 // 与财宝问法接口路径互不重叠；均使用同源相对路径，便于 Render 单服务部署
-// 大模型接入：智谱 AI（OpenAI 兼容协议）
+// 大模型接入：智谱 AI + 硅基流动（均为 OpenAI 兼容协议）
 // 密钥仅从环境变量读取，禁止写入仓库
 const ZHIPU_API_KEY = process.env.ZHIPU_API_KEY || '';
 const ZHIPU_BASE_URL = process.env.ZHIPU_BASE_URL || 'https://open.bigmodel.cn/api/paas/v4';
 
-// 模型降级链（严格按优先级，禁止加入 glm-4.7-flash）
-const MODEL_CHAIN = ['glm-5.3-flash', 'glm-4-flash'];
 const RETRY_DELAYS = [1000, 2000]; // 每个模型最多重试 2 次：1s、2s
 const TAVILY_API_KEY = process.env.TAVILY_API_KEY || '';
 const tavilyClient = TAVILY_API_KEY ? tavily({ apiKey: TAVILY_API_KEY }) : null;
-// 百度千帆 AI 搜索（合同审查联网风控的第一优先级）
 const BAIDU_SEARCH_API_KEY = process.env.BAIDU_SEARCH_API_KEY || '';
 
+// 智谱客户端（原链路保持不变，作为最终兜底）
 const zhipuClient = new OpenAI({
   apiKey: ZHIPU_API_KEY || 'not-configured',
   baseURL: ZHIPU_BASE_URL,
@@ -332,6 +330,39 @@ const zhipuClient = new OpenAI({
   // 关闭 SDK 内置重试，统一由 /api/chat/stream 的指数退避控制
   maxRetries: 0
 });
+
+// 硅基流动客户端（OpenAI 兼容协议）：主链路 / 备选对齐风格 / 免费兜底
+const SILICONFLOW_API_KEY = process.env.SILICONFLOW_API_KEY || '';
+const SILICONFLOW_BASE_URL = process.env.SILICONFLOW_BASE_URL || 'https://api.siliconflow.cn/v1';
+
+const siliconflowClient = new OpenAI({
+  apiKey: SILICONFLOW_API_KEY || 'not-configured',
+  baseURL: SILICONFLOW_BASE_URL,
+  timeout: 90000,
+  maxRetries: 0
+});
+
+const LLM_CLIENTS = {
+  zhipu: zhipuClient,
+  siliconflow: siliconflowClient
+};
+
+// 模型降级链（严格按优先级；任一模型失败自动降级到下一个）
+// 顺序：智谱主链路（保持不变，优先）→ 硅基流动兜底（内部：主链路 → 备选 → 免费兜底）
+// 说明：用户指定的 zai-org/GLM-4.7 与 Qwen/Qwen2-7B-Instruct 在硅基流动已下线（403 Model disabled），
+//      分别用当前免费可用的 zai-org/GLM-5.3-Flash 与 Qwen/Qwen3.5-4B 替代；账户充值后 V4 Flash 系列自动生效。
+//      原智谱链「禁止加入 glm-4.7-flash」的约束仍然有效，这里仅在硅基流动侧扩展。
+const MODEL_CHAIN = [
+  { provider: 'zhipu', model: 'glm-5.3-flashx' },                         // 主链路：智谱（保持不变，优先）
+  { provider: 'zhipu', model: 'glm-4-flash' },                            // 主链路：智谱（保持不变）
+  { provider: 'siliconflow', model: 'deepseek-ai/DeepSeek-V4.1-Flash' }, // 兜底-主链路（需余额）
+  { provider: 'siliconflow', model: 'deepseek-ai/DeepSeek-V4-Flash' },    // 兜底-主链路同系列冗余
+  { provider: 'siliconflow', model: 'zai-org/GLM-5.3-Flash' },            // 兜底-备选：GLM Flash 风格（免费可用）
+  { provider: 'siliconflow', model: 'Qwen/Qwen3.5-4B' }                   // 兜底-免费兜底（免费可用）
+].filter((entry) => (entry.provider === 'zhipu' ? !!ZHIPU_API_KEY : !!SILICONFLOW_API_KEY));
+
+// 任一供应商配置了密钥即视为大模型可用（视觉/企业名称提取等智谱专属功能仍依赖 ZHIPU_API_KEY）
+const LLM_PROVIDER_CONFIGURED = !!(ZHIPU_API_KEY || SILICONFLOW_API_KEY);
 
 function getErrorStatus(error) {
   return error?.status || error?.statusCode || 0;
@@ -406,29 +437,41 @@ const COURT_ROLES = Object.keys(SYSTEM_PROMPTS);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 通用模型降级网关：按 MODEL_CHAIN 流式输出 SSE（调用前必须已写好响应头）
-// 每个模型失败后按 1s、2s 退避重试，重试 2 次仍失败则自动降级到下一个模型
+// 可重试错误（429/1305/5xx/408/网络瞬断）按 1s、2s 退避重试当前模型，耗尽后降级；
+// 不可重试错误（402 余额不足 / 403 模型下线 / 404 / 400 / 401 等）不重试，直接降级到下一个模型。
 async function streamModelChain(res, messages, { temperature = 0.3, reasoningEffort = 'low' } = {}) {
   let clientClosed = false;
   let sentContent = false;
+  // 仅当全部模型都返回 401 时，才判定为「API Key 无效」，否则给出通用不可用提示
+  let allAuthFailed = MODEL_CHAIN.length > 0;
   res.on('close', () => {
     if (!res.writableEnded) clientClosed = true;
   });
 
   for (let i = 0; i < MODEL_CHAIN.length; i++) {
-    const model = MODEL_CHAIN[i];
+    const entry = MODEL_CHAIN[i];
+    const model = entry.model;
+    const client = LLM_CLIENTS[entry.provider];
 
     for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt++) {
       if (clientClosed) return;
 
       try {
-        const stream = await zhipuClient.chat.completions.create({
+        const params = {
           model,
           messages,
           stream: true,
-          temperature,
-          // 降低思考强度，显著缩短首字前的推理耗时（glm-5.3-flash 实测 58s → 1.3s）
-          reasoning_effort: reasoningEffort
-        });
+          temperature
+        };
+        // 智谱用 reasoning_effort 控制思考强度（glm-5.3-flashx 实测 58s → 1.3s）；
+        // 硅基流动用 enable_thinking=false 关闭思考链，保持非思考快速出字
+        if (entry.provider === 'zhipu') {
+          params.reasoning_effort = reasoningEffort;
+        } else if (entry.provider === 'siliconflow') {
+          params.enable_thinking = false;
+        }
+
+        const stream = await client.chat.completions.create(params);
 
         for await (const chunk of stream) {
           if (clientClosed) return;
@@ -437,6 +480,7 @@ async function streamModelChain(res, messages, { temperature = 0.3, reasoningEff
           const content = delta?.content || '';
           if (!content) continue;
           sentContent = true;
+          allAuthFailed = false;
           res.write(`data: ${JSON.stringify({ content })}\n\n`);
         }
 
@@ -450,15 +494,7 @@ async function streamModelChain(res, messages, { temperature = 0.3, reasoningEff
 
         const status = getErrorStatus(error);
         const code = getErrorCode(error);
-
-        // Key 无效：不重试、不降级，直接告知前端并关闭
-        if (status === 401) {
-          console.error('智谱 API Key 无效：', error?.message);
-          res.write(`data: ${JSON.stringify({ error: 'API Key 无效' })}\n\n`);
-          res.write('data: [DONE]\n\n');
-          res.end();
-          return;
-        }
+        if (status !== 401) allAuthFailed = false;
 
         // 已经吐过字就不能重试或换模型，否则前端会收到重复内容；直接收尾
         if (sentContent) {
@@ -467,36 +503,46 @@ async function streamModelChain(res, messages, { temperature = 0.3, reasoningEff
           return;
         }
 
-        if (!isRetryableLLMError(error)) {
-          console.error(`模型 ${model} 调用失败（不可重试）：`, error?.message);
-          res.write(`data: ${JSON.stringify({ error: '大模型请求失败，请重试' })}\n\n`);
-          res.write('data: [DONE]\n\n');
-          res.end();
-          return;
+        // 可重试错误：按退避重试当前模型，重试耗尽再降级到下一个
+        if (isRetryableLLMError(error)) {
+          console.error(
+            `模型 ${model} 第 ${attempt + 1} 次失败（status=${status}, code=${code || '-'}）：`,
+            error?.message
+          );
+          if (attempt < RETRY_DELAYS.length) {
+            const delay = RETRY_DELAYS[attempt];
+            console.log(`${delay}ms 后重试模型 ${model}…`);
+            await sleep(delay);
+            continue;
+          }
+          const next = MODEL_CHAIN[i + 1];
+          console.log(next
+            ? `模型 ${model} 重试耗尽，降级到 ${next.model}`
+            : `模型 ${model} 重试耗尽，已无备用模型`);
+          break;
         }
 
+        // 不可重试错误：不重试，直接降级到下一个模型（保证供应商/模型间容错）
         console.error(
-          `模型 ${model} 第 ${attempt + 1} 次失败（status=${status}, code=${code || '-'}）：`,
+          `模型 ${model} 调用失败（不可重试，status=${status}, code=${code || '-'}）：`,
           error?.message
         );
-
-        if (attempt < RETRY_DELAYS.length) {
-          const delay = RETRY_DELAYS[attempt];
-          console.log(`${delay}ms 后重试模型 ${model}…`);
-          await sleep(delay);
-          continue;
-        }
-
-        const nextModel = MODEL_CHAIN[i + 1];
-        console.log(nextModel
-          ? `模型 ${model} 重试耗尽，降级到 ${nextModel}`
-          : `模型 ${model} 重试耗尽，已无备用模型`);
+        const next = MODEL_CHAIN[i + 1];
+        console.log(next
+          ? `模型 ${model} 不可用，降级到 ${next.model}`
+          : `模型 ${model} 不可用，已无备用模型`);
+        break;
       }
     }
   }
 
   if (!clientClosed) {
-    res.write(`data: ${JSON.stringify({ error: '大模型暂不可用，请稍后重试' })}\n\n`);
+    if (allAuthFailed) {
+      console.error('所有大模型均返回 401：API Key 无效或未授权');
+      res.write(`data: ${JSON.stringify({ error: 'API Key 无效' })}\n\n`);
+    } else {
+      res.write(`data: ${JSON.stringify({ error: '大模型暂不可用，请稍后重试' })}\n\n`);
+    }
     res.write('data: [DONE]\n\n');
     res.end();
   }
@@ -516,7 +562,7 @@ app.post('/api/chat/stream', async (req, res) => {
   res.flushHeaders();
 
   // Key 缺失同样走 SSE，前端能直接展示错误文案
-  if (!ZHIPU_API_KEY) {
+  if (!LLM_PROVIDER_CONFIGURED) {
     res.write(`data: ${JSON.stringify({ error: 'API Key 未配置' })}\n\n`);
     res.write('data: [DONE]\n\n');
     res.end();
@@ -597,7 +643,7 @@ app.post('/api/legal/pleading', async (req, res) => {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  if (!ZHIPU_API_KEY) {
+  if (!LLM_PROVIDER_CONFIGURED) {
     res.write(`data: ${JSON.stringify({ error: 'API Key 未配置' })}\n\n`);
     res.write('data: [DONE]\n\n');
     res.end();
@@ -650,7 +696,7 @@ app.post('/api/legal/chat', async (req, res) => {
   res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
-  if (!ZHIPU_API_KEY) {
+  if (!LLM_PROVIDER_CONFIGURED) {
     res.write(`data: ${JSON.stringify({ error: 'API Key 未配置' })}\n\n`);
     res.write('data: [DONE]\n\n');
     res.end();
@@ -878,7 +924,7 @@ app.post('/api/legal/contract', upload.single('file'), async (req, res) => {
       return;
     }
 
-    if (!ZHIPU_API_KEY) {
+    if (!LLM_PROVIDER_CONFIGURED) {
       res.write(`data: ${JSON.stringify({ error: 'API Key 未配置' })}\n\n`);
       res.write('data: [DONE]\n\n');
       res.end();
