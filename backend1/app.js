@@ -684,10 +684,10 @@ const LEGAL_CHAT_PROMPT = `# 角色设定
 - 需要分段时用空行，需要列举时用「一、」「1.」「（1）」这类纯文本序号。
 - 用中文标点，保持口语化、可直接朗读的书面表达。`;
 
-app.post('/api/legal/chat', async (req, res) => {
+app.post('/api/legal/chat', upload.single('file'), async (req, res) => {
   const { message, history, imageBase64 } = req.body || {};
   const text = String(message || '').trim();
-  if (!text && !imageBase64) return res.status(400).json({ error: '消息内容不能为空' });
+  if (!text && !imageBase64 && !req.file) return res.status(400).json({ error: '消息内容不能为空' });
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -704,6 +704,18 @@ app.post('/api/legal/chat', async (req, res) => {
   }
 
   let userMessage = text;
+
+  // 文件附件：解析纯文本拼入消息（支持 PDF / Word / TXT）
+  if (req.file) {
+    try {
+      const fileText = await parseDocument(req.file);
+      if (fileText && fileText.trim()) {
+        userMessage = (userMessage ? `${userMessage}\n\n` : '') + `【用户上传文件《${req.file.originalname}》内容】\n${fileText}`;
+      }
+    } catch (e) {
+      console.error('对话附件解析失败：', e?.message);
+    }
+  }
 
   // 有图片时先用多模态模型提取信息，再把提取结果拼到用户文字前面
   if (imageBase64) {
