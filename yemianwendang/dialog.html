@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -68,9 +68,12 @@
     </div>
 
     <script src="script.js"></script>
-    <script>
+    <script type="module">
+        import { parseSSE } from './mock-court/sse-parser.js';
+
         document.addEventListener('DOMContentLoaded', function() {
-            const baseUrl = "https://caibaowenfa.onrender.com";
+            const isLocal = ['localhost', '127.0.0.1', '0.0.0.0'].includes(location.hostname);
+            const baseUrl = isLocal ? '' : 'https://caibaowenfa.onrender.com';
             let evtSource = null;
             let selectedAttachmentFile = null;
 
@@ -97,21 +100,6 @@
                 selectedAttachmentFile = file;
                 alert(`已选择附件：${file.name}，发送消息时将一并上传`);
             };
-
-            /**
-             * 上传文件到后端 /api/upload-coze-file
-             * @param {File} fileObj
-             * @returns {Promise<Object>}
-             */
-            async function uploadFile(fileObj) {
-                const formData = new FormData();
-                formData.append("file", fileObj);
-                const resp = await fetch(`${baseUrl}/api/upload-coze-file`, {
-                    method: "POST",
-                    body: formData
-                });
-                return await resp.json();
-            }
 
             /**
              * Q版智能体思考动画的 HTML 片段
@@ -217,40 +205,53 @@
                 }
                 chatMessages.scrollTop = chatMessages.scrollHeight;
 
-                let fileId = "";
-                // 先上传附件
-                if (selectedAttachmentFile) {
-                    try {
-                        const uploadRes = await uploadFile(selectedAttachmentFile);
-                        if (!uploadRes.ok) {
-                            finishThinking();
-                            aiContentDom.innerText = `附件上传失败：${uploadRes.msg}`;
-                            selectedAttachmentFile = null;
-                            fileInput.value = '';
-                            return;
-                        }
-                        fileId = uploadRes.file_id;
-                    } catch (err) {
-                        finishThinking();
-                        aiContentDom.innerText = "附件上传网络异常";
-                        selectedAttachmentFile = null;
-                        fileInput.value = '';
-                        return;
+                // 构造请求：图片转 base64 走 JSON，其他文件走 multipart，纯文字走 JSON
+                let resp;
+                const isImage = selectedAttachmentFile && selectedAttachmentFile.type.startsWith('image/');
+                try {
+                    if (selectedAttachmentFile && isImage) {
+                        const b64 = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = reject;
+                            reader.readAsDataURL(selectedAttachmentFile);
+                        });
+                        resp = await fetch(`${baseUrl}/api/legal/chat`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: sendText, imageBase64: b64 })
+                        });
+                    } else if (selectedAttachmentFile) {
+                        const fd = new FormData();
+                        fd.append('message', sendText);
+                        fd.append('file', selectedAttachmentFile);
+                        resp = await fetch(`${baseUrl}/api/legal/chat`, { method: 'POST', body: fd });
+                    } else {
+                        resp = await fetch(`${baseUrl}/api/legal/chat`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ message: sendText })
+                        });
                     }
+                } catch (err) {
+                    finishThinking();
+                    aiContentDom.innerText = '网络异常，请稍后重试';
+                    selectedAttachmentFile = null;
+                    fileInput.value = '';
+                    return;
                 }
 
-                // 拼接SSE请求参数
-                const params = new URLSearchParams();
-                params.append("mode", "bot");
-                params.append("user_id", "123456");
-                params.append("msg", sendText);
-                if (fileId) {
-                    params.append("file_id", fileId);
+                if (!resp.ok || !resp.body) {
+                    finishThinking();
+                    let errMsg = '请求出错';
+                    try { const j = await resp.json(); errMsg = j.error || errMsg; } catch (e) {}
+                    aiContentDom.innerText = errMsg;
+                    selectedAttachmentFile = null;
+                    fileInput.value = '';
+                    return;
                 }
 
-                const url = `${baseUrl}/api/stream?${params.toString()}`;
-                evtSource = new EventSource(url);
-                let renderedText = "";
+                let fullText = '';
 
                 // 打字机队列：无论后端一次给多少字，都按固定节奏逐字渲染，避免瞬间爆发
                 const typewriter = {
@@ -279,44 +280,33 @@
                 };
 
 
-evtSource.onmessage = (e) => {
-    if (e.data === "PING") return;
-    if (e.data === "[DONE]") {
-        evtSource.close();
-        selectedAttachmentFile = null;
-        fileInput.value = '';
-        finishThinking();
-        // 剩余队列让打字机自然打完，不强制 flush
-        return;
-    }
-    try {
-        const obj = JSON.parse(e.data);
-        if (obj.content) {
-            // 过滤finish字符串
-            if (obj.content.startsWith('{"msg_type":"generate_answer_finish"')) {
-                return;
-            }
-            finishThinking();
-            // 去重逻辑：新片段推入打字机队列
-            if (obj.content.startsWith(renderedText)) {
-                const newChunk = obj.content.slice(renderedText.length);
-                typewriter.push(newChunk);
-                renderedText = obj.content;
-            }
-        }
-    } catch (err) {
-        console.log('解析失败', e.data);
-    }
-};
-
-                evtSource.onerror = () => {
-                    evtSource.close();
+                try {
+                    await parseSSE(resp.body, ({ data, done }) => {
+                        if (done) {
+                            finishThinking();
+                            selectedAttachmentFile = null;
+                            fileInput.value = '';
+                            return;
+                        }
+                        if (!data) return;
+                        if (data.error) {
+                            finishThinking();
+                            aiContentDom.innerText += data.error;
+                            return;
+                        }
+                        if (data.content) {
+                            finishThinking();
+                            fullText += data.content;
+                            typewriter.push(data.content);
+                        }
+                    });
+                } catch (err) {
+                    finishThinking();
                     selectedAttachmentFile = null;
                     fileInput.value = '';
-                    finishThinking();
                     typewriter.flush();
-                    aiContentDom.innerText += "请求出错";
-                };
+                    aiContentDom.innerText += '请求出错';
+                }
             }
 
             // 绑定事件
