@@ -128,6 +128,9 @@ function selectUserRole(roleKey) {
     el.classList.toggle('role-selected', key === roleKey);
   });
   toast(`已选择扮演：${ROLES[roleKey].name}`);
+  // 3D 场景同步推近到所选角色（人物特写）
+  const focusId = COURT3D_ROLE_MAP[roleKey];
+  if (focusId) court3dPost({ type: 'focus', id: focusId });
 }
 const roleBubbles = {
   clerk: document.getElementById('speech-clerk'),
@@ -135,6 +138,68 @@ const roleBubbles = {
   defendant: document.getElementById('speech-defendant'),
   judge: document.getElementById('speech-judge')
 };
+
+// ---------- 3D 庭审场景桥接 ----------
+const court3dFrame = document.getElementById('court3d-frame');
+// 页面角色 -> 3D 场景角色（原告组以原告律师、被告组以被告本人作为定位锚点）
+const COURT3D_ROLE_MAP = { clerk: 'clerk', plaintiff: 'lawyer_p', defendant: 'defendant', judge: 'judge' };
+const COURT3D_PICK_MAP = { clerk: 'clerk', judge: 'judge', lawyer_p: 'plaintiff', plaintiff: 'plaintiff', lawyer_d: 'defendant', defendant: 'defendant' };
+
+function court3dPost(msg) {
+  try {
+    if (court3dFrame && court3dFrame.contentWindow) {
+      msg.source = 'court3d-parent';
+      court3dFrame.contentWindow.postMessage(msg, '*');
+    }
+  } catch (e) {}
+}
+function court3dSpeak(roleKey, on) {
+  const id = COURT3D_ROLE_MAP[roleKey];
+  if (id) court3dPost({ type: 'speak', id, on: !!on });
+}
+function court3dStopAll() {
+  Object.values(COURT3D_ROLE_MAP).forEach((id) => court3dPost({ type: 'speak', id, on: false }));
+}
+// 依据 3D 场景回传的角色屏幕坐标摆放人物热点（名牌与气泡跟随人物）
+function layoutFiguresFromAnchors(pos, vw, vh) {
+  const sr = scene.getBoundingClientRect();
+  const sx = sr.width / (vw || sr.width);
+  const sy = sr.height / (vh || sr.height);
+  Object.entries(COURT3D_ROLE_MAP).forEach(([roleKey, actorId]) => {
+    const el = roleFigures[roleKey];
+    if (!el) return;
+    const p = pos && pos[actorId];
+    const offscreen = !p || (p.x < -24 || p.x > (vw || sr.width) + 24 || p.y < -24 || p.y > (vh || sr.height) + 24);
+    if (offscreen || !p.visible) {
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      return;
+    }
+    const w = sr.width * 0.16;
+    const h = sr.height * 0.30;
+    el.style.opacity = '1';
+    el.style.pointerEvents = '';
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.style.left = (p.x * sx - w / 2) + 'px';
+    el.style.top = (p.y * sy - h * 0.12) + 'px';
+  });
+}
+window.addEventListener('message', (ev) => {
+  const d = ev.data || {};
+  if (d.source !== 'court3d') return;
+  if (d.type === 'anchors') {
+    layoutFiguresFromAnchors(d.pos, d.w, d.h);
+    const back = document.getElementById('scene-back');
+    if (back) back.classList.toggle('show', !!d.view && d.view !== 'wide');
+  } else if (d.type === 'pick') {
+    const key = COURT3D_PICK_MAP[d.id];
+    const el = key && roleFigures[key];
+    if (el) el.click();
+  }
+});
+const sceneBackBtn = document.getElementById('scene-back');
+if (sceneBackBtn) sceneBackBtn.addEventListener('click', () => court3dPost({ type: 'view', view: 'wide' }));
 const spotlight = document.getElementById('spotlight');
 const sceneTakeover = document.getElementById('scene-takeover');
 const sceneTakeoverTitle = document.getElementById('scene-takeover-title');
@@ -167,6 +232,8 @@ window.selectMode = function (mode) {
   // 呼叫审判长按钮在 第一人称控辩 / 动态实时接管 模式下显示
   const showInterrupt = (mode === 'role' || mode === 'interactive');
   if (interruptBtn) interruptBtn.style.display = showInterrupt ? '' : 'none';
+  // 第一人称控辩才允许点击热区选角；其余模式让点击穿透到 3D 画布，六个角色都能点选特写
+  scene.classList.toggle('role-mode', mode === 'role');
 };
 
 function toast(text) {
@@ -252,6 +319,8 @@ function resetScene() {
   liveDot.classList.remove('on');
   sceneStatus.style.cursor = '';
   hideSceneTakeover();
+  court3dStopAll();
+  court3dPost({ type: 'view', view: 'wide' });
 }
 
 // ---------- 庭审笔录 ----------
@@ -764,6 +833,10 @@ function showSpeechTyping(roleKey, roleName, takeover) {
   const sceneTop = scene.getBoundingClientRect().top;
   if (bubble.getBoundingClientRect().top < sceneTop + 8) bubble.classList.add('below');
   clearTimeout(bubble._hideTimer);
+
+  // 3D 场景同步：其他角色退出发言姿态，当前角色进入发言姿态（镜头随之推近）
+  Object.keys(COURT3D_ROLE_MAP).forEach((k) => { if (k !== roleKey) court3dSpeak(k, false); });
+  court3dSpeak(roleKey, true);
 }
 
 function updateSpeechText(roleKey, text) {
@@ -792,6 +865,7 @@ function scheduleHideSpeech(roleKey, text) {
   const hide = () => {
     if (bubble._shownAt !== stamp) return; // 已被该角色的新发言取代
     bubble.classList.remove('show');
+    court3dSpeak(roleKey, false);
     delete voiceHold[roleKey];
   };
   if (ttsToggle.checked && text) {
@@ -1065,6 +1139,8 @@ stopBtn.onclick = () => {
   scene.classList.remove('dim-on');
   scene.classList.add('idle');
   hideSceneTakeover();
+  court3dStopAll();
+  court3dPost({ type: 'view', view: 'wide' });
 };
 
 ttsToggle.onchange = () => {
@@ -1238,6 +1314,8 @@ startBtn.onclick = async () => {
     scene.classList.remove('dim-on');
     scene.classList.add('idle');
     hideSceneTakeover();
+    court3dStopAll();
+    court3dPost({ type: 'view', view: 'wide' });
   }
 };
 

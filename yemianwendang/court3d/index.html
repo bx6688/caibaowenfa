@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#081522" />
+  <meta name="description" content="AI模拟法庭 · Three.js 2.5D 互动庭审场景：720°环视、身份聚焦与正侧立牌切换。" />
+  <title>AI 模拟法庭 · 智慧庭审可视化</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1a2a'/%3E%3Cpath d='M15 48h34M18 26h28M32 12l14 8H18l14-8ZM21 27v17M27 27v17M37 27v17M43 27v17M16 45l2-4M48 45l-2-4' fill='none' stroke='%23e8bd7e' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./src/styles.css" />
+  <script>if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');</script>
+  <script src="./vendor/gsap.min.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <main id="app">
+    <canvas id="stage" aria-label="AI模拟法庭三维互动场景"></canvas>
+    <div class="screen-vignette" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand" aria-label="AI模拟法庭">
+        <span class="brand-seal" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="img">
+            <circle cx="24" cy="24" r="21.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8"/>
+            <path d="M12 37h24M15 20h18M24 9l10 6H14l10-6ZM16 20v14M21 20v14M27 20v14M32 20v14M12.5 36l1.5-3M35.5 36l-1.5-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24" cy="12.3" r="1.7" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">AI <em>模拟法庭</em></span>
+          <span class="brand-sub">MOOT COURT · INTELLIGENT BENCH</span>
+        </span>
+      </div>
+
+      <nav class="camera-dock" aria-label="机位切换">
+        <button class="dock-btn is-active" type="button" data-view="wide"><span class="btn-dot"></span>全景</button>
+        <span class="dock-rule" aria-hidden="true"></span>
+        <button class="dock-btn" type="button" data-view="judge">审判长</button>
+        <button class="dock-btn" type="button" data-view="clerk">书记员</button>
+        <button class="dock-btn" type="button" data-view="left">原告</button>
+        <button class="dock-btn" type="button" data-view="right">被告</button>
+        <span class="dock-rule" aria-hidden="true"></span>
+        <button class="dock-btn dock-back" type="button" data-view="back" title="返回全景">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11.8 4.5 6.3 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>返回
+        </button>
+      </nav>
+
+      <div class="live-badge" title="实时 WebGL 场景">
+        <span class="live-pulse"></span>
+        <span>庭审现场</span>
+      </div>
+    </header>
+
+    <div class="case-tag" aria-hidden="true">
+      <span class="tag-index">NO. 2026 · 01</span>
+      <span class="tag-rule"></span>
+      <span>智慧庭审可视化</span>
+    </div>
+
+    <aside id="nameplate" class="nameplate" aria-live="polite" aria-atomic="true">
+      <div class="nameplate-glow" aria-hidden="true"></div>
+      <div class="nameplate-kicker"><span></span><span id="np-kicker">当前席位</span></div>
+      <h2 id="np-title">审判长</h2>
+      <div class="nameplate-meta">
+        <span id="np-subtitle">合议庭 · 主持庭审</span>
+        <span class="np-mark">AI COURT</span>
+      </div>
+    </aside>
+
+    <div id="hint" class="interaction-hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17m0-17v3m0 14v-3M3.5 12h5m7 0h5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><path d="M7.2 8.4 9.6 12l-2.4 3.6M16.8 8.4 14.4 12l2.4 3.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>拖拽小幅环视 · 点击人物聚焦/发言 · <kbd>B</kbd> 反打 · <kbd>O</kbd> 360°环视</span>
+    </div>
+
+    <div id="loader" class="loader">
+      <div class="loader-inner">
+        <div class="loader-emblem" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".45"/><circle cx="50" cy="50" r="36" fill="none" stroke="currentColor" stroke-width=".7" opacity=".35" stroke-dasharray="2 5"/><path d="M29 71h42M34 40h32M50 24l17 10H33l17-10ZM37 40v26M45 40v26M55 40v26M63 40v26M28 70l2-5M72 70l-2-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="loader-title">AI 模拟法庭</div>
+        <div class="loader-sub" id="loader-status">正在布置智慧庭审现场</div>
+        <div class="loader-track"><div class="loader-fill" id="loader-fill"></div></div>
+        <div class="loader-percent" id="loader-percent">0%</div>
+      </div>
+    </div>
+
+    <div id="fatal" class="fatal" role="alert"></div>
+  </main>
+  <noscript>请启用 JavaScript 以体验 AI 模拟法庭三维场景。</noscript>
+<script type="module" src="./src/main.js?v=20261218-transition-cutaway-r7"></script>
+<script src="./bridge.js"></script>
+</body>
+</html>

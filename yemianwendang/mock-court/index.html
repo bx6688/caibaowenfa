@@ -109,6 +109,11 @@ img{display:block;max-width:100%;}
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(ellipse at 50% 38%, transparent 62%, rgba(0,0,0,.42) 100%);
 }
+/* 3D 庭审场景（Three.js 嵌入，替代静态背景图） */
+.court3d-frame{
+  position:absolute;inset:0;width:100%;height:100%;
+  border:0;display:block;z-index:0;background:#05070b;
+}
 .scene-top{
   position:absolute;left:16px;right:16px;top:14px;z-index:6;
   display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -138,9 +143,11 @@ img{display:block;max-width:100%;}
 .figure{
   position:absolute;z-index:4;
   background:transparent;border:1px solid transparent;border-radius:14px;
-  padding:0;cursor:pointer;
+  padding:0;cursor:pointer;pointer-events:none;
   transition:border-color .22s ease,box-shadow .22s ease,background .22s ease;
 }
+/* 仅第一人称控辩模式启用热区选角，其余模式点击穿透给 3D 场景（六个角色都可点选特写） */
+.scene.role-mode .figure{pointer-events:auto;}
 .figure:hover{border-color:#fff;background:rgba(255,255,255,.06);box-shadow:0 0 0 2px rgba(255,255,255,.5),0 0 24px rgba(255,255,255,.25);}
 .figure:focus-visible{outline:2px solid var(--gold);outline-offset:3px;}
 /* 第一人称控辩模式下已选中的扮演角色（白边选择框） */
@@ -162,6 +169,17 @@ img{display:block;max-width:100%;}
   box-shadow:0 0 0 2px rgba(232,178,104,.4),0 0 42px rgba(232,178,104,.36);
   animation:turnGlow 2s ease-in-out infinite;
 }
+/* 3D 场景：不再用黄框/白框表示选中或发言人物 */
+.figure,
+.figure:hover,
+.figure.role-selected,
+.figure.active,
+.figure.turn{
+  border-color:transparent !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  animation:none !important;
+}
 .plate{
   position:absolute;left:50%;top:var(--plate,72%);transform:translateX(-50%);z-index:2;
   white-space:nowrap;
@@ -174,18 +192,23 @@ img{display:block;max-width:100%;}
 .figure.active .plate{background:rgba(255,45,85,.92);border-color:rgba(255,45,85,.92);}
 .figure.active .plate::after{content:" · 你";font-weight:600;}
 .figure.turn .plate{background:rgba(232,178,104,.92);border-color:rgba(232,178,104,.92);color:#1a1206;}
+/* 3D 场景下名牌微调：审判长下移到审判台前沿，书记员左移避开审判长名牌 */
+.figure[data-role="judge"] .plate{top:128%;}
+.figure[data-role="clerk"] .plate{left:34%;transform:translateX(-100%);}
 
 .scene.idle .plate{opacity:.92;}
+/* 3D 场景：隐藏页面侧人物名牌（3D 场景自带席位标识） */
+.figure .plate{display:none;}
 
 /* ---------- Speech bubbles ---------- */
 .speech{
-  position:absolute;z-index:7;bottom:calc(100% + 10px);
-  left:50%;width:min(320px,50vw);height:120px;
+  position:absolute;z-index:7;bottom:calc(100% + 8px);
+  left:50%;width:min(248px,44vw);height:92px;
   transform:translate(-50%,10px);
   background:rgba(18,18,24,.96);
   border:1px solid rgba(255,255,255,.18);
-  border-radius:12px;padding:10px 13px;
-  font-size:13px;line-height:1.7;color:#fbf8f2;
+  border-radius:11px;padding:8px 11px;
+  font-size:12px;line-height:1.6;color:#fbf8f2;
   font-weight:500;letter-spacing:.02em;
   text-shadow:0 1px 2px rgba(0,0,0,.6);
   text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;
@@ -198,7 +221,7 @@ img{display:block;max-width:100%;}
 .speech.show{pointer-events:auto;}
 .speech .say{
   display:block;
-  max-height:72px;
+  max-height:52px;
   overflow-y:auto;
   padding-right:4px;
 }
@@ -326,6 +349,26 @@ img{display:block;max-width:100%;}
 .scene-takeover .btn-mic.recording{background:#ff2d55;color:#fff;}
 
 /* ---------- Player control bar ---------- */
+.scene-hint{
+  position:absolute;left:14px;bottom:58px;z-index:5;pointer-events:none;
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:10.5px;letter-spacing:.04em;color:#e8eef6;
+  background:rgba(10,14,20,.62);border:1px solid rgba(255,255,255,.16);
+  padding:5px 10px;border-radius:999px;backdrop-filter:blur(8px);
+  opacity:.9;transition:opacity .4s ease;
+}
+.scene.dim-on .scene-hint{opacity:0;}
+/* 聚焦人物后返回全景 */
+.scene-back{
+  position:absolute;right:14px;top:44px;z-index:6;display:none;
+  align-items:center;gap:4px;
+  border:1px solid rgba(255,255,255,.22);background:rgba(10,14,20,.66);
+  color:#f2f5f9;font-size:11px;font-weight:600;letter-spacing:.04em;
+  padding:5px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(8px);
+  transition:background .2s ease,border-color .2s ease;
+}
+.scene-back:hover{background:rgba(232,178,104,.22);border-color:rgba(232,178,104,.6);}
+.scene-back.show{display:inline-flex;}
 .player{
   position:absolute;left:0;right:0;bottom:0;z-index:8;
   display:flex;align-items:center;gap:9px;flex-wrap:wrap;
@@ -925,6 +968,8 @@ footer span{display:inline-block;border-top:1px solid var(--line);padding-top:16
 
   <div class="scene-card">
     <div class="scene" id="scene">
+      <iframe class="court3d-frame" id="court3d-frame" src="../court3d/index.html?embed=1"
+              title="AI 模拟法庭三维庭审场景" allow="autoplay"></iframe>
       <div class="scene-top">
         <span class="ep">EP.01 · 庭审现场</span>
         <span class="scene-status" id="scene-status">等待开庭 · 写下案情后点击「开庭」</span>
@@ -932,6 +977,8 @@ footer span{display:inline-block;border-top:1px solid var(--line);padding-top:16
 
       <!-- 聚光灯（跟随当前发言角色） -->
       <div class="spotlight" id="spotlight"></div>
+      <div class="scene-hint" id="scene-hint">🖱 拖拽画面可旋转视角 · 点击人物聚焦</div>
+      <button class="scene-back" id="scene-back" type="button">← 返回全景</button>
 
       <!-- 原告（含原告代理人） -->
       <button class="figure spot-l" type="button" data-role="plaintiff" aria-label="原告席（含原告代理人）"
