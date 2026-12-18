@@ -31,7 +31,7 @@
       },
       "states": {
         "front": {
-          "file": "judge_front.png",
+          "file": "judge_front.webp",
           "source": "judge_front.webp",
           "sourceSha256": "d39bb04e67460cdb3037cff33134427ed915e71268ee42b60e235d3050536394",
           "sourceWidth": 1533,
@@ -59,7 +59,7 @@
           "fixedMotionWidth": 632
         },
         "back": {
-          "file": "judge_back.png",
+          "file": "judge_back.webp",
           "source": "judge_back.webp",
           "sourceSha256": "96fb113c10ca9720002779b9e7703a6ec4c1a90d493439476c7a29e74f5b8be9",
           "sourceWidth": 2048,
@@ -87,7 +87,7 @@
           "fixedMotionWidth": 632
         },
         "side_left": {
-          "file": "judge_side_left.png",
+          "file": "judge_side_left.webp",
           "source": "judge_side_left.webp",
           "sourceSha256": "b5d0edfd4ae6019438ea414b68f6e636853200e47e32c92b229b148e9670bd20",
           "sourceWidth": 1846,
@@ -115,7 +115,7 @@
           "fixedMotionWidth": 632
         },
         "side_right": {
-          "file": "judge_side_right.png",
+          "file": "judge_side_right.webp",
           "source": "judge_side_right.webp",
           "sourceSha256": "f128054f3a39058498a7005c383ecddfdd49dfaa4c8d7d1b15a03d5e25e5b04e",
           "sourceWidth": 1530,
@@ -143,7 +143,7 @@
           "fixedMotionWidth": 632
         },
         "speak": {
-          "file": "judge_speak.png",
+          "file": "judge_speak.webp",
           "source": "judge_speak.webp",
           "sourceSha256": "71d525f601e0e37b96653c29ee98a9e9b2c2452ddfd0f04b1fa23a0302618120",
           "sourceWidth": 1536,
@@ -171,7 +171,7 @@
           "fixedMotionWidth": 632
         },
         "action": {
-          "file": "judge_action.png",
+          "file": "judge_action.webp",
           "source": "judge_action.webp",
           "sourceSha256": "dd8614092e28cc34b984e9809fe4bff0021e832f889912b368cc00e9572da024",
           "sourceWidth": 1529,
@@ -222,7 +222,7 @@
       },
       "states": {
         "front": {
-          "file": "clerk_front.png",
+          "file": "clerk_front.webp",
           "source": "clerk_front.png",
           "sourceSha256": "c58e2d0331e33a12d513cf5bfe0385d9aa2f8d4ba26313199c6a2aa198c3a7e3",
           "sourceWidth": 2080,
@@ -250,7 +250,7 @@
           "fixedMotionWidth": 422
         },
         "back": {
-          "file": "clerk_back.png",
+          "file": "clerk_back.webp",
           "source": "clerk_back.webp",
           "sourceSha256": "ed844d819a3eafb409674aad535e0882901fc52957fbb78ace43f5568bdb9a1d",
           "sourceWidth": 2048,
@@ -278,7 +278,7 @@
           "fixedMotionWidth": 422
         },
         "side_left": {
-          "file": "clerk_side_left.png",
+          "file": "clerk_side_left.webp",
           "source": "clerk_side_left.webp",
           "sourceSha256": "86d92f29a5a8b87089dcc0d0cb31d366151b5ed2339945219ebcc1b69d5f4ece",
           "sourceWidth": 2041,
@@ -306,7 +306,7 @@
           "fixedMotionWidth": 422
         },
         "side_right": {
-          "file": "clerk_side_right.png",
+          "file": "clerk_side_right.webp",
           "source": "clerk_side_right.webp",
           "sourceSha256": "4ca08b2b5047152d5b356ab6fef3bf89e4b6f05df5ca3c71355b6b507d3ba87c",
           "sourceWidth": 1529,
@@ -357,7 +357,7 @@
       },
       "states": {
         "front": {
-          "file": "lawyer_p_front.png",
+          "file": "lawyer_p_front.webp",
           "source": "lawyer_p_front.webp",
           "sourceSha256": "9f9f4cba8fdaf4ecbbde12ebd2e63eeffea316021eb12ee69f455f1137e8f891",
           "sourceWidth": 2045,
@@ -385,7 +385,7 @@
           "fixedMotionWidth": 350
         },
         "side": {
-          "file": "lawyer_p_side.png",
+          "file": "lawyer_p_side.webp",
           "source": "lawyer_p_side.webp",
           "sourceSha256": "9e6b2620535a63dddfe9228ddea2cebc0641a574dfd50d9cda39d2aed7db94b0",
           "sourceWidth": 1523,
@@ -413,7 +413,7 @@
           "fixedMotionWidth": 350
         },
         "side_action": {
-          "file": "lawyer_p_side_action.png",
+          "file": "lawyer_p_side_action.webp",
           "source": "lawyer_p_side_action.webp",
           "sourceSha256": "715ff1e5bac59f3bc19fc6db9bfc6c1fb09eaaaaaeff4e87583ac24204caa173",
           "sourceWidth": 1532,
@@ -441,7 +441,7 @@
           "fixedMotionWidth": 350
         },
         "back": {
-          "file": "lawyer_p_back.png",
+          "file": "lawyer_p_back.webp",
           "source": "lawyer_p_back.webp",
           "sourceSha256": "7b1dbb2af30ebc1e8599546be8877c8e87a426d22b9b50442ce564ab96c5bbab",
           "sourceWidth": 2048,
@@ -492,7 +492,7 @@
       },
       "states": {
         "front": {
-          "file": "plaintiff_front.png",
+          "file": "plaintiff_front.webp",
           "source": "plaintiff_front.png",
           "sourceSha256": "ad8cae8c6a4c8a36093db3cead5277fc638d29dd00f34e4061917729aa9d106e",
           "sourceWidth": 2080,
@@ -520,7 +520,7 @@
           "fixedMotionWidth": 300
         },
         "side": {
-          "file": "plaintiff_side.png",
+          "file": "plaintiff_side.webp",
           "source": "plaintiff_side.png",
           "sourceSha256": "0f0cf8877c61c078af207a8169867eaf6eaa58acb38330f9cc757f5ed52bfdd8",
           "sourceWidth": 2080,
@@ -548,7 +548,7 @@
           "fixedMotionWidth": 300
         },
         "action": {
-          "file": "plaintiff_action.png",
+          "file": "plaintiff_action.webp",
           "source": "plaintiff_action.png",
           "sourceWidth": 300,
           "sourceHeight": 503,
@@ -585,7 +585,7 @@
       },
       "states": {
         "front": {
-          "file": "lawyer_d_front.png",
+          "file": "lawyer_d_front.webp",
           "source": "lawyer_d_front.webp",
           "sourceSha256": "c6e8e4b9782ef25521da23f8386ce583e7c3bcd32143d2a3eafa07c75e7547c9",
           "sourceWidth": 2080,
@@ -613,7 +613,7 @@
           "fixedMotionWidth": 480
         },
         "side": {
-          "file": "lawyer_d_side.png",
+          "file": "lawyer_d_side.webp",
           "source": "lawyer_d_side.webp",
           "sourceSha256": "0eadb5e93f6f10d7fd7ec549aea7b5e0171022e113be8e3e2cddea41e2a08b3a",
           "sourceWidth": 1536,
@@ -641,7 +641,7 @@
           "fixedMotionWidth": 480
         },
         "speak": {
-          "file": "lawyer_d_speak.png",
+          "file": "lawyer_d_speak.webp",
           "source": "lawyer_d_speak.webp",
           "sourceSha256": "5e8f16c2d3c570569073290ebb62f58a22843b177d173a92f65436cac12488a9",
           "sourceWidth": 2072,
@@ -669,7 +669,7 @@
           "fixedMotionWidth": 480
         },
         "back": {
-          "file": "lawyer_d_back.png",
+          "file": "lawyer_d_back.webp",
           "source": "lawyer_d_back.webp",
           "sourceSha256": "71c373b4024f8fe7261866fab13c91547eb1e1554cf433cfee1a5c6d0aa22472",
           "sourceWidth": 2048,
@@ -720,7 +720,7 @@
       },
       "states": {
         "front": {
-          "file": "defendant_front.png",
+          "file": "defendant_front.webp",
           "source": "defendant_front.webp",
           "sourceSha256": "90c3613d8528ca0d87ae71cb259207fde180c8c4c17222eb067d23507a781b08",
           "sourceWidth": 1507,
@@ -748,7 +748,7 @@
           "fixedMotionWidth": 376
         },
         "side": {
-          "file": "defendant_side.png",
+          "file": "defendant_side.webp",
           "source": "defendant_side.png",
           "sourceSha256": "a965f3e0212228a8d0226b6a26180bbdde18ffe42b9bd5f6e07d2658e6d10cf1",
           "sourceWidth": 2080,
@@ -776,7 +776,7 @@
           "fixedMotionWidth": 376
         },
         "speak": {
-          "file": "defendant_speak.png",
+          "file": "defendant_speak.webp",
           "source": "defendant_speak.webp",
           "sourceSha256": "9d0cc12686fbfedf0189aea1b995b2bec2a4ef921865d9255589bed1a99b21ff",
           "sourceWidth": 2041,
@@ -804,7 +804,7 @@
           "fixedMotionWidth": 376
         },
         "back": {
-          "file": "defendant_back.png",
+          "file": "defendant_back.webp",
           "source": "defendant_back.webp",
           "sourceSha256": "238629d19a4c5aabe3ecab42aaa966f1f3a4327ffcf5e6464d74599822fdbde9",
           "sourceWidth": 2048,

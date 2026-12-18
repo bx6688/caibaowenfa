@@ -32,7 +32,7 @@ export const ROLE_CONFIG = Object.freeze({
     // +15% over v2 1.035m frame (1.035×1.15=1.19025); keeping the bench anchor, the +15% scale itself raises head/shoulders while the raised camera seats him under the emblem.
     spriteHeightMeters: 1.190, previousHeightMeters: 1.035, previousV1HeightMeters: 0.90, enlargePercent: 15.0, baselineLiftY: 0.0,
     facingYawDeg: 0, defaultPose: 'front', normalPose: 'front', focusPose: 'front', speakingPose: 'action',
-    states: { front: 'judge_front.png', back: 'judge_back.png', side_left: 'judge_side_left.png', side_right: 'judge_side_right.png', speak: 'judge_speak.png', action: 'judge_action.png' },
+    states: { front: 'judge_front.webp', back: 'judge_back.webp', side_left: 'judge_side_left.webp', side_right: 'judge_side_right.webp', speak: 'judge_speak.webp', action: 'judge_action.webp' },
     fallbacks: {}, missing: [],
     subtitle: '合议庭 · 主持庭审', kicker: '审判席 · 当前发言', groupLabel: null,
   },
@@ -54,7 +54,7 @@ export const ROLE_CONFIG = Object.freeze({
     facingYawDeg: -55, defaultPose: 'front', normalPose: 'front', focusPose: 'front', speakingPose: 'front', alwaysFront: true, displayStates: ['front'],
     // Round 5: the clerk no longer turns. The supplied clerk_front.png is the ONLY displayed art in
     // every mode (wide/focus/speaking/reverse/360); old side/back files stay archived, never loaded.
-    states: { front: 'clerk_front.png' },
+    states: { front: 'clerk_front.webp' },
     fallbacks: { speak: 'front', action: 'front', side: 'front', side_left: 'front', side_right: 'front', back: 'front' }, missing: [],
     subtitle: '审判辅助人员 · 记录庭审', kicker: '书记员席 · 法庭记录',
   },
@@ -68,7 +68,7 @@ export const ROLE_CONFIG = Object.freeze({
     // SEATED at plaintiff chair #1: z0.32 is the actual seat-centre depth. x−2.70 与座位中心/外侧原告一致，
     // 使立绘与话筒（x≈−2.33）的距离和原告白衣女（0.37m）相同；椅背由 runtime 后移 0.62（见 SEATING_POLICY）。
     placementXZ: [-2.700, 0.320], seatChair: 'FURN_Chair_Plaintiff_01', seatCenterXZ: [-2.708, 0.322], baselineLiftY: 0.45,
-    states: { front: 'lawyer_p_front.png', side: 'lawyer_p_side.png', side_action: 'lawyer_p_side_action.png', back: 'lawyer_p_back.png' },
+    states: { front: 'lawyer_p_front.webp', side: 'lawyer_p_side.webp', side_action: 'lawyer_p_side_action.webp', back: 'lawyer_p_back.webp' },
     fallbacks: { action: 'side_action', speak: 'side_action' }, missing: [],
     subtitle: '原告方 · 委托诉讼代理人', kicker: '原告席 · 内侧', groupLabel: null,
   },
@@ -82,7 +82,7 @@ export const ROLE_CONFIG = Object.freeze({
     facingYawDeg: 100, facingLabel: '朝右（面向法庭中心）', defaultPose: 'side', normalPose: 'side', widePose: 'side', focusPose: 'front', speakingPose: 'action',
     // SEATED at plaintiff chair #2: x−2.70 centred on SAME cushion, z1.46 on seat (centre1.381 plus 0.079 front); chair group behind bust, dock rail in front hides lower torso.
     placementXZ: [-2.700, 1.460], seatChair: 'FURN_Chair_Plaintiff_02', seatCenterXZ: [-2.708, 1.381], baselineLiftY: 0.45,
-    states: { front: 'plaintiff_front.png', side: 'plaintiff_side.png', action: 'plaintiff_action.png' },
+    states: { front: 'plaintiff_front.webp', side: 'plaintiff_side.webp', action: 'plaintiff_action.webp' },
     // 新增 action 素材：发言时使用 plaintiff_action.png
     fallbacks: { speak: 'action', back: 'side' }, missing: ['back'],
     subtitle: '原告方 · 当事人', kicker: '原告席 · 外侧', groupLabel: null,
@@ -97,7 +97,7 @@ export const ROLE_CONFIG = Object.freeze({
     facingYawDeg: -90, facingLabel: '朝左（面向法庭中心）', defaultPose: 'side', normalPose: 'side', widePose: 'side', focusPose: 'front', speakingPose: 'speak',
     // SEATED at defendant chair #1: seat-centre z0.32, x+2.70 与外侧被告同深度（话筒距离同为 0.37m）；椅背后移，不在铭牌前。
     placementXZ: [2.700, 0.320], seatChair: 'FURN_Chair_Defendant_01', seatCenterXZ: [2.708, 0.322], baselineLiftY: 0.45,
-    states: { front: 'lawyer_d_front.png', side: 'lawyer_d_side.png', speak: 'lawyer_d_speak.png', back: 'lawyer_d_back.png' },
+    states: { front: 'lawyer_d_front.webp', side: 'lawyer_d_side.webp', speak: 'lawyer_d_speak.webp', back: 'lawyer_d_back.webp' },
     fallbacks: { action: 'speak' }, missing: ['action'],
     subtitle: '被告方 · 辩护人', kicker: '被告席 · 内侧', groupLabel: null,
   },
@@ -109,7 +109,7 @@ export const ROLE_CONFIG = Object.freeze({
     facingYawDeg: -100, facingLabel: '朝左（面向法庭中心）', defaultPose: 'side', normalPose: 'side', widePose: 'side', focusPose: 'front', speakingPose: 'speak',
     // SEATED at defendant chair #2: x+2.70 centred on cushion, z1.46 on seat; chair behind bust so brass tacks never pierce face, rail still hides lower torso.
     placementXZ: [2.700, 1.460], seatChair: 'FURN_Chair_Defendant_02', seatCenterXZ: [2.708, 1.381], baselineLiftY: 0.45,
-    states: { front: 'defendant_front.png', side: 'defendant_side.png', speak: 'defendant_speak.png', back: 'defendant_back.png' },
+    states: { front: 'defendant_front.webp', side: 'defendant_side.webp', speak: 'defendant_speak.webp', back: 'defendant_back.webp' },
     fallbacks: { action: 'speak' }, missing: ['action'],
     subtitle: '被告方 · 当事人', kicker: '被告席 · 外侧', groupLabel: null,
   },

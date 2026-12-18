@@ -19,7 +19,16 @@ const app = express();
 app.use(cors());
 // 放宽 JSON 体积上限：模拟法庭的 ASR 录音以 base64 提交
 app.use(express.json({ limit: '8mb' }));
-app.use(express.static(path.join(__dirname, '../yemianwendang')));
+// 静态资源缓存：图片/模型/字体/音视频 7 天，JS/CSS/HTML 5 分钟。弱网回国链路下命中缓存可秒开。
+app.use(express.static(path.join(__dirname, '../yemianwendang'), {
+  setHeaders(res, filePath) {
+    if (/\.(png|jpe?g|webp|glb|gltf|mp3|wav|m4a|woff2?|ttf|otf|svg|ico)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800');
+    } else if (/\.(js|mjs|css|html?|json)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+    }
+  }
+}));
 
 // 模拟法庭庭审页快捷入口（页面文件位于 yemianwendang/mock-court）
 app.get('/court', (req, res) => {
