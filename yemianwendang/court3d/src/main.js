@@ -45,8 +45,9 @@ function paintProgress() {
 }
 function fail(err) {
   const text = err && err.message ? err.message : String(err || '未知错误');
-  fatalEl.textContent = '场景未能载入：' + text + '。请确认通过 npm run dev 访问，且 assets/courtroom_clean.glb、assets/chars/v2 文件完整。';
+  fatalEl.textContent = '场景未能载入：' + text + '。点击这里重新加载。';
   fatalEl.classList.add('is-visible'); loaderStatus.textContent = '载入遇到问题';
+  fatalEl.onclick = () => window.location.reload();
 }
 function wideFovForAspect() { return 38; } // refined v2: all presets (incl. wide) use FOV 36–40°; framing is solved by pulling the camera back.
 
@@ -142,11 +143,41 @@ function tuneSceneForRefinement() {
   state.cleanupReport = { removedFan, signObjects, chairPrimitiveMeshes: chairObjects, tvScreenSlots: tvObjects, hiddenDebugObjects: 0 };
 }
 
+/* 弱网（如国内访问 Render）下 GLB 容易停在 10% 不动：改为可续传、带停顿看门狗与自动重试的下载 */
+const GLB_URL = './assets/courtroom_clean.glb';
+async function downloadCourtroomGlb(url) {
+  const MAX_TRIES = 5, STALL_MS = 12000;
+  let received = 0, total = 0, chunks = [];
+  for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
+    const ctl = new AbortController(); let stalled = false, lastTick = performance.now();
+    const watchdog = setInterval(() => { if (performance.now() - lastTick > STALL_MS) { stalled = true; ctl.abort(); } }, 1000);
+    try {
+      const resp = await fetch(url, { signal: ctl.signal, cache: 'force-cache', headers: received ? { Range: 'bytes=' + received + '-' } : {} });
+      if (!resp.ok && resp.status !== 206) throw new Error('HTTP ' + resp.status);
+      if (resp.status !== 206) { received = 0; chunks = []; }
+      total = received + Number(resp.headers.get('content-length') || 0);
+      const reader = resp.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        lastTick = performance.now(); chunks.push(value); received += value.length;
+        setLoadProgress(.08 + .42 * (total ? clamp(received / total, 0, 1) : 0), '正在载入法庭模型 ' + (received / 1048576).toFixed(1) + ' / ' + (total ? (total / 1048576).toFixed(1) : '?') + ' MB');
+      }
+      if (total && received < total) throw new Error('下载未完成');
+      const buf = new Uint8Array(received); let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.length; }
+      return buf.buffer;
+    } catch (e) {
+      if (attempt === MAX_TRIES) throw new Error('法庭模型下载失败（已收到 ' + (received / 1048576).toFixed(1) + ' MB）：' + (e.message || '网络中断'));
+      loaderStatus.textContent = (stalled ? '网络停顿，' : '网络波动，') + '正在续传（第 ' + attempt + ' 次重试）';
+      await new Promise((r) => setTimeout(r, Math.min(4000, 600 * attempt)));
+    } finally { clearInterval(watchdog); }
+  }
+}
 async function loadCourtroom() {
   const loader = new GLTFLoader(); setLoadProgress(.08, '正在载入法庭模型与 PBR 贴图');
-  const gltf = await loader.loadAsync('./assets/courtroom_clean.glb', (ev) => {
-    if (ev && ev.total) setLoadProgress(.08 + .42 * clamp(ev.loaded / ev.total, 0, 1), '正在载入法庭模型与 PBR 贴图');
-  });
+  const glbBuffer = await downloadCourtroomGlb(GLB_URL);
+  setLoadProgress(.50, '正在解析法庭模型与 PBR 贴图');
+  const gltf = await loader.parseAsync(glbBuffer, './assets/');
   model = gltf.scene; model.name = 'AI_Courtroom_GLB'; model.updateMatrixWorld(true);
   const rawBox = new THREE.Box3().setFromObject(model), rawSize = rawBox.getSize(new THREE.Vector3()); const s = 9.8 / rawSize.x;
   model.scale.setScalar(s); model.updateMatrixWorld(true);
@@ -280,7 +311,15 @@ async function buildActors() {
     // Fixed manual frame aspect × explicit role height。spriteWidthScale 仅横向加宽立绘（原告女/辩护人女），
     // 让身形比例与同席男性一致；镜像仍由 mesh.scale.x 单独控制，互不影响。
     const h = cfg.spriteHeightMeters, w = h * mr.geometry.canvasW / mr.geometry.canvasH * (cfg.spriteWidthScale || 1), group = new THREE.Group(); group.name = 'ACTOR_' + id; group.position.copy(pos); scene.add(group);
-    const texLoader = (file) => textureLoader.loadAsync(ASSET_ROOT + file).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = true; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = maxAniso; return t; });
+    // 角色贴图单张较小，但弱网仍可能瞬时断流：失败自动重试 2 次再抛错
+    const setupTexture = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = true; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = maxAniso; return t; };
+    const texLoader = async (file) => {
+      let lastErr; for (let i = 0; i < 3; i++) {
+        try { return setupTexture(await textureLoader.loadAsync(ASSET_ROOT + file)); }
+        catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 400 * (i + 1))); }
+      }
+      throw lastErr;
+    };
     const crisp = {}, soft = {}, alphaMasks = {};
     for (const pose of Object.keys(cfg.states)) {
       const meta = mr.states[pose]; if (!meta) throw new Error(`${id} manifest 缺少已配置状态 ${pose}`);
