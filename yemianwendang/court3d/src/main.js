@@ -277,8 +277,9 @@ async function buildActors() {
     } else if (cfg.placementXZ) { pos.x = cfg.placementXZ[0]; pos.z = cfg.placementXZ[1]; }
     else if (cfg.gateOffset) { pos.x += cfg.gateOffset[0]; pos.z += cfg.gateOffset[1]; }
     if (cfg.baselineLiftY) pos.y += cfg.baselineLiftY; // bust waist baseline: keeps chest/tie/shoulders above the 3D dock lip
-    // Fixed manual frame aspect × explicit role height. NEVER derive a width from the widest alpha bbox.
-    const h = cfg.spriteHeightMeters, w = h * mr.geometry.canvasW / mr.geometry.canvasH, group = new THREE.Group(); group.name = 'ACTOR_' + id; group.position.copy(pos); scene.add(group);
+    // Fixed manual frame aspect × explicit role height。spriteWidthScale 仅横向加宽立绘（原告女/辩护人女），
+    // 让身形比例与同席男性一致；镜像仍由 mesh.scale.x 单独控制，互不影响。
+    const h = cfg.spriteHeightMeters, w = h * mr.geometry.canvasW / mr.geometry.canvasH * (cfg.spriteWidthScale || 1), group = new THREE.Group(); group.name = 'ACTOR_' + id; group.position.copy(pos); scene.add(group);
     const texLoader = (file) => textureLoader.loadAsync(ASSET_ROOT + file).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.flipY = true; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = maxAniso; return t; });
     const crisp = {}, soft = {}, alphaMasks = {};
     for (const pose of Object.keys(cfg.states)) {
@@ -562,7 +563,10 @@ function desiredPose(a) {
       // Round 6: selecting a role always shows its supplied FRONT portrait. Only an explicit
       // speaking role switches to its action-family artwork (judge gavel / lawyer_p side_action /
       // lawyer_d speak / defendant speak; plaintiff & clerk have no action art → front fallback).
-      if (state.speakingActor === a.id) return resolvedPose(a, a.cfg.speakingPose);
+      // 本人发言 → 用发言姿态；同席另一人发言 → 也用各自的发言姿态（原被告整组发言）
+      const speakingCfg = state.speakingActor && actorById.get(state.speakingActor);
+      const sameSideSpeaking = isLitigant && speakingCfg && speakingCfg.cfg.group === a.cfg.group;
+      if (state.speakingActor === a.id || sameSideSpeaking) return resolvedPose(a, a.cfg.speakingPose);
       return resolvedPose(a, a.cfg.focusPose);
     }
     // Unselected roles do NOT react to someone else's selection/speech: they keep exactly their
@@ -628,12 +632,15 @@ function updateActors(dt, time) {
   for (const a of actors) {
     // Camera-facing plane with only a small authored bias toward its logical facing (±7° max): no huge
     // oblique billboard yaw and no mirrored/back-face geometry. Back states are authored textures only.
+    const want = desiredPose(a);
+    // 原告白衣女 / 被告黑衣女的发言素材是正面像，若完全正对镜头会显得“看着观众”。
+    // 这两张发言图额外朝对方座位转过去（最多 50°），让原告面向被告、被告面向原告。
+    const faceOpponent = (a.id === 'plaintiff' || a.id === 'lawyer_d') && (want === 'action' || want === 'speak');
     const camAz = Math.atan2(camera.position.x - a.pos.x, camera.position.z - a.pos.z);
-    const bias = clamp(wrapAngle(a.facingYaw - camAz) * .12, -degToRad(7), degToRad(7));
+    const bias = clamp(wrapAngle(a.facingYaw - camAz) * (faceOpponent ? 1 : .12), -degToRad(faceOpponent ? 44 : 7), degToRad(faceOpponent ? 44 : 7));
     a.group.rotation.y += wrapAngle(camAz + bias - a.group.rotation.y) * (1 - Math.exp(-dt * 8));
     const breathe = reducedMotion ? 0 : Math.sin(time * 1.36 + a.phase) * .0042;
     a.group.position.set(a.pos.x, a.pos.y + breathe, a.pos.z);
-    const want = desiredPose(a);
     if (want === null) { a.group.visible = false; continue; }
     // Horizontal mirror for authored litigant side portraits is decided from their ACTUAL screen
     // position: a left-of-centre bust must look screen-right and a right-of-centre bust screen-left.
@@ -643,7 +650,10 @@ function updateActors(dt, time) {
     // 全景（wide）下固定使用素材原朝向：返回全景的飞行途中镜头位置一直在变，按投影判断会在中途
     // 突然左右翻转（看起来像人物先转一下再回正），所以 wide 不参与镜像判断。
     let mirror = false;
-    if (state.view !== 'wide' && (a.id === 'lawyer_p' || a.id === 'plaintiff' || a.id === 'lawyer_d' || a.id === 'defendant') && (want === 'side' || want === 'side_action')) {
+    const litigant = (a.id === 'lawyer_p' || a.id === 'plaintiff' || a.id === 'lawyer_d' || a.id === 'defendant');
+    // 只在环视/反打这种绕到背后看的机位才按投影翻转；其余机位（全景、双人特写、发言特写）
+    // 一律用素材原朝向——原告席朝右（面向被告），被告席朝左（面向原告），不会被翻转成背对对方。
+    if ((state.view === 'orbit360' || state.view === 'judge_back') && litigant && (want === 'side' || want === 'side_action')) {
       camera.updateMatrixWorld(); const ndcX = tmpV.copy(a.pos).project(camera).x, authored = (a.id === 'lawyer_p' || a.id === 'plaintiff') ? 1 : -1;
       const desired = Math.abs(ndcX) > .015 ? (ndcX > 0 ? -1 : 1) : authored;
       mirror = desired !== authored;

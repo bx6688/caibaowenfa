@@ -124,6 +124,7 @@ img{display:block;max-width:100%;}
   background:rgba(255,45,85,.10);border:1px solid rgba(255,45,85,.32);
   padding:4px 11px;border-radius:999px;
   backdrop-filter:blur(6px);
+  white-space:nowrap;
 }
 .scene-status{
   font-size:10.5px;letter-spacing:.06em;color:#e7edf4;
@@ -384,6 +385,7 @@ img{display:block;max-width:100%;}
 .live-dot{width:7px;height:7px;border-radius:50%;background:#6b6675;flex:none;}
 .live-dot.on{background:#ff2d55;box-shadow:0 0 0 4px rgba(255,45,85,.16);animation:livePulse 1.7s ease-in-out infinite;}
 .player .spacer{margin-left:auto;}
+.ctrl[hidden]{display:none;}
 .ctrl{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   border:1px solid rgba(255,255,255,.18);
@@ -781,6 +783,12 @@ footer span{display:inline-block;border-top:1px solid var(--line);padding-top:16
     position:absolute;right:10px;bottom:10px;
     transform:scale(.85);transform-origin:right bottom;
   }
+  /* 恢复庭审按钮：与停止按钮同处右下角，靠左一点 */
+  #resume-btn{
+    position:absolute;right:118px;bottom:10px;
+    transform:scale(.85);transform-origin:right bottom;
+  }
+  #resume-btn[hidden]{display:none;}
 
   /* 标题与正文 */
   .intro{padding:22px 0 12px;}
@@ -804,13 +812,8 @@ footer span{display:inline-block;border-top:1px solid var(--line);padding-top:16
     border-radius:12px;
   }
 
-  /* 人物名牌：像桌面端一样标注在人物下方，缩小字号防止互相重叠 */
-  .figure .plate{
-    display:block;
-    font-size:8px;
-    letter-spacing:.02em;
-    padding:1px 5px;
-  }
+  /* 人物名牌：3D 场景已自带席位标识，页面侧名牌在手机端同样不显示（避免被舞台边缘裁切） */
+  .figure .plate{display:none;}
 
   /* 场景顶部信息条 */
   .scene-top{left:10px;right:10px;top:10px;}
@@ -937,6 +940,21 @@ footer span{display:inline-block;border-top:1px solid var(--line);padding-top:16
   }
   .mini-btn,.ghost-btn{padding:9px 14px;}
 }
+
+/* ---------- 小屏手机（≤480px）：舞台 HUD 收窄，避免文字换行或压住人物 ---------- */
+@media screen and (max-width:480px){
+  .scene-top{left:8px;right:8px;top:8px;gap:6px;}
+  .ep{font-size:9px;letter-spacing:.06em;padding:3px 7px;}
+  .scene-status{font-size:9px;padding:3px 8px;max-width:58%;}
+  .scene-hint{
+    left:8px;bottom:52px;max-width:calc(100% - 16px);
+    font-size:9px;padding:4px 8px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .speech{width:min(176px,66vw);}
+  .player-meta{font-size:10px;}
+  .ctrl,.ctrl-select{font-size:11.5px;padding:7px 9px;}
+}
 </style>
 </head>
 <body>
@@ -1023,6 +1041,7 @@ footer span{display:inline-block;border-top:1px solid var(--line);padding-top:16
         <span class="player-meta"><span class="live-dot" id="live-dot"></span><span id="turn-label">未开庭</span></span>
         <div class="spacer"></div>
         <button class="ctrl" type="button" id="interrupt-judge-btn" disabled><span class="ic">⚖</span>呼叫审判长</button>
+        <button class="ctrl" type="button" id="resume-btn" hidden><span class="ic">▶</span>恢复庭审</button>
         <button class="ctrl primary" type="button" id="stop-btn" disabled><span class="ic">■</span>停止庭审</button>
         <div class="progress"><i id="progress-bar"></i></div>
       </div>

@@ -14,11 +14,15 @@ const state = {
   interruptMode: 'ai',
   cancelled: false,
   abortController: null,
+  steps: [],              // 完整庭审步骤表（中止后恢复庭审时复用）
+  stepIndex: 0,           // 当前进行到第几步
+  runId: 0,               // 当前运行批次；中止/恢复时递增，旧流程立即失效
 };
 
 // 中止整场庭审：置位取消标记并中断进行中的请求
 export function stopCourt() {
   state.cancelled = true;
+  state.runId += 1; // 让仍在 await 里的旧流程立刻失效，避免恢复后新旧流程并行
   state.interruptRequested = false;
   state.interruptMode = 'ai';
   if (state.abortController) {
@@ -34,12 +38,12 @@ export function requestJudgeInterrupt(mode = 'ai') {
   state.interruptMode = 'ai';
 }
 
-async function maybeJudgeInterrupt(currentRoleKey) {
-  if (state.cancelled || !state.interruptRequested || currentRoleKey === 'judge') return;
+async function maybeJudgeInterrupt(currentRoleKey, myRun) {
+  if (state.cancelled || state.runId !== myRun || !state.interruptRequested || currentRoleKey === 'judge') return;
   state.interruptRequested = false;
   state.interruptMode = 'ai';
   if (window.onInterruptState) window.onInterruptState(false);
-  await executeStep('judge', '庭审干预', `【当前阶段：庭审干预】\n请结合当前庭审进展，向双方进行质询。\n{context}`, false);
+  await executeStep('judge', '庭审干预', `【当前阶段：庭审干预】\n请结合当前庭审进展，向双方进行质询。\n{context}`, false, myRun);
 }
 
 async function callBot(roleKey, prompt, onDelta) {
@@ -101,8 +105,8 @@ function remember(displayRole, stepName, text) {
   }
 }
 
-async function executeStep(roleKey, stepName, promptTemplate) {
-  if (state.cancelled) return '';
+async function executeStep(roleKey, stepName, promptTemplate, _noTakeover, myRun) {
+  if (state.cancelled || state.runId !== myRun) return '';
   const roleNameMap = { clerk: '书记员', plaintiff: '原告/原告代理人', defendant: '被告/被告代理人', judge: '审判长' };
   const displayRole = roleNameMap[roleKey];
 
@@ -118,7 +122,7 @@ async function executeStep(roleKey, stepName, promptTemplate) {
 
   if (shouldAskUser && window.onAskTakeover) {
     const userInput = await window.onAskTakeover(displayRole, stepName);
-    if (state.cancelled) return '';
+    if (state.cancelled || state.runId !== myRun) return '';
     if (userInput !== null) {
       const text = userInput.trim();
       if (window.onRealtimeStart) window.onRealtimeStart(displayRole, stepName, true);
@@ -126,7 +130,7 @@ async function executeStep(roleKey, stepName, promptTemplate) {
       remember(displayRole, stepName, text);
       if (window.onMessageDone) window.onMessageDone();
       if (window.onSpeechDone) window.onSpeechDone(roleKey, text);
-      await maybeJudgeInterrupt(roleKey);
+      await maybeJudgeInterrupt(roleKey, myRun);
       return text;
     }
     // 用户跳过 → 交由 AI 发言
@@ -140,24 +144,70 @@ async function executeStep(roleKey, stepName, promptTemplate) {
     if (window.onRealtimeUpdate) window.onRealtimeUpdate(delta);
   });
 
-  if (state.cancelled) return '';
+  if (state.cancelled || state.runId !== myRun) return '';
 
   remember(displayRole, stepName, text);
 
   if (window.onMessageDone) window.onMessageDone();
   if (window.onSpeechDone) window.onSpeechDone(roleKey, text);
-  await maybeJudgeInterrupt(roleKey);
+  await maybeJudgeInterrupt(roleKey, myRun);
   return text;
 }
 
-export async function runCourt({ caseText, onMessage, onAskTakeover, mode = 'auto', userRole = 'none', debateRounds = 2, onSpeechDone }) {
-  state.caseText = caseText;
-  state.mode = mode;
-  state.fixedUserRole = userRole;
-  state.globalMemory = `案情简介：${caseText}`;
+function buildSteps(caseText, debateRounds) {
+  const steps = [];
+  const push = (roleKey, stepName, prompt) => steps.push({ roleKey, stepName, prompt });
+
+  // 阶段一：开庭准备
+  push('clerk', '开庭准备', `【当前阶段：开庭准备】\n请宣读法庭纪律。案情简述：${caseText}`);
+
+  // 阶段二：法庭调查
+  push('plaintiff', '宣读起诉书', `【当前阶段：法庭调查-宣读起诉书】\n请宣读起诉书。\n{context}`);
+  push('defendant', '答辩意见', `【当前阶段：法庭调查-答辩意见】\n请发表答辩意见。\n{context}`);
+
+  // 阶段三：举证质证
+  push('plaintiff', '质证', `【当前阶段：举证质证】\n请针对被告的答辩出示证据。\n{context}`);
+  push('defendant', '质证', `【当前阶段：举证质证】\n请针对原告出示的证据发表质证意见。\n{context}`);
+
+  // 阶段四：归纳争议焦点
+  push('judge', '归纳争议焦点', `【当前阶段：归纳争议焦点】\n请根据双方发言归纳争议焦点。\n{context}`);
+
+  // 阶段五：法庭辩论
+  push('plaintiff', '辩论-陈述意见', `【当前阶段：辩论-陈述意见】\n请针对焦点陈述意见。\n{context}`);
+  push('defendant', '辩论-陈述意见', `【当前阶段：辩论-陈述意见】\n请针对焦点陈述意见。\n{context}`);
+
+  // 辩论循环（轮数由用户设定）
+  for (let round = 1; round <= debateRounds; round++) {
+    push('plaintiff', `辩论-第${round}轮交锋`, `【当前阶段：辩论-第${round}轮焦点交锋】\n请反驳被告。\n{context}`);
+    push('defendant', `辩论-第${round}轮交锋`, `【当前阶段：辩论-第${round}轮焦点交锋】\n请反驳原告。\n{context}`);
+  }
+
+  push('plaintiff', '辩论-最后意见', `【当前阶段：辩论-最后意见】\n请发表最后意见。\n{context}`);
+  push('defendant', '辩论-最后意见', `【当前阶段：辩论-最后意见】\n请发表最后意见。\n{context}`);
+
+  // 阶段六：宣判
+  push('judge', '评议与宣判', `【当前阶段：评议与宣判】\n请宣读判决结果及理由。\n{context}`);
+  return steps;
+}
+
+// 是否存在可继续的庭审（中止后未播完的步骤）
+export function canResume() {
+  return state.steps.length > 0 && state.stepIndex < state.steps.length;
+}
+
+export async function runCourt({ caseText, onMessage, onAskTakeover, mode = 'auto', userRole = 'none', debateRounds = 2, onSpeechDone, resume = false }) {
+  if (!resume) {
+    state.caseText = caseText;
+    state.mode = mode;
+    state.fixedUserRole = userRole;
+    state.globalMemory = `案情简介：${caseText}`;
+    state.steps = buildSteps(caseText, debateRounds);
+    state.stepIndex = 0;
+  }
   state.interruptRequested = false;
   state.cancelled = false;
   state.abortController = null;
+  const myRun = ++state.runId; // 本次运行批次
 
   window.onAskTakeover = onAskTakeover;
   window.onRealtimeStart = (role, step, takeover) => onMessage('start', { role, step, takeover: !!takeover, content: '' });
@@ -165,33 +215,11 @@ export async function runCourt({ caseText, onMessage, onAskTakeover, mode = 'aut
   window.onMessageDone = () => onMessage('done', {});
   window.onSpeechDone = onSpeechDone || null;
 
-  // 阶段一：开庭准备
-  await executeStep('clerk', '开庭准备', `【当前阶段：开庭准备】\n请宣读法庭纪律。案情简述：${caseText}`);
-
-  // 阶段二：法庭调查
-  await executeStep('plaintiff', '宣读起诉书', `【当前阶段：法庭调查-宣读起诉书】\n请宣读起诉书。\n{context}`);
-  await executeStep('defendant', '答辩意见', `【当前阶段：法庭调查-答辩意见】\n请发表答辩意见。\n{context}`);
-
-  // 阶段三：举证质证
-  await executeStep('plaintiff', '质证', `【当前阶段：举证质证】\n请针对被告的答辩出示证据。\n{context}`);
-  await executeStep('defendant', '质证', `【当前阶段：举证质证】\n请针对原告出示的证据发表质证意见。\n{context}`);
-
-  // 阶段四：归纳争议焦点
-  await executeStep('judge', '归纳争议焦点', `【当前阶段：归纳争议焦点】\n请根据双方发言归纳争议焦点。\n{context}`);
-
-  // 阶段五：法庭辩论
-  await executeStep('plaintiff', '辩论-陈述意见', `【当前阶段：辩论-陈述意见】\n请针对焦点陈述意见。\n{context}`);
-  await executeStep('defendant', '辩论-陈述意见', `【当前阶段：辩论-陈述意见】\n请针对焦点陈述意见。\n{context}`);
-
-  // 辩论循环（轮数由用户设定）
-  for (let round = 1; round <= debateRounds; round++) {
-    await executeStep('plaintiff', `辩论-第${round}轮交锋`, `【当前阶段：辩论-第${round}轮焦点交锋】\n请反驳被告。\n{context}`);
-    await executeStep('defendant', `辩论-第${round}轮交锋`, `【当前阶段：辩论-第${round}轮焦点交锋】\n请反驳原告。\n{context}`);
+  while (state.stepIndex < state.steps.length) {
+    if (state.cancelled || state.runId !== myRun) return;
+    const s = state.steps[state.stepIndex];
+    await executeStep(s.roleKey, s.stepName, s.prompt, false, myRun);
+    if (state.cancelled || state.runId !== myRun) return; // 中止时保留当前步骤，恢复庭审时从这里继续
+    state.stepIndex += 1;
   }
-
-  await executeStep('plaintiff', '辩论-最后意见', `【当前阶段：辩论-最后意见】\n请发表最后意见。\n{context}`);
-  await executeStep('defendant', '辩论-最后意见', `【当前阶段：辩论-最后意见】\n请发表最后意见。\n{context}`);
-
-  // 阶段六：宣判
-  await executeStep('judge', '评议与宣判', `【当前阶段：评议与宣判】\n请宣读判决结果及理由。\n{context}`);
 }

@@ -76,7 +76,9 @@ export const ROLE_CONFIG = Object.freeze({
     roleId: 'plaintiff', label: '原告', roleZh: '原告（女）', group: 'plaintiff',
     anchor: 'ANCHOR_Plaintiff_Outer', adultStatureMeters: 1.66,
     // −13.0% against v2 1.34 m; shrunk into the chair gap and moved left/back into the dock.
-    spriteHeightMeters: 1.1658, previousHeightMeters: 1.34, reducePercent: 13.0,
+    spriteHeightMeters: 1.050, previousHeightMeters: 1.1658, reducePercent: 9.9,
+    // 立绘横向加宽：原素材身形偏窄，肩宽/头宽比同席男律师（lawyer_p）窄约 10%，横向 +14% 后比例对齐
+    spriteWidthScale: 1.14,
     facingYawDeg: 100, facingLabel: '朝右（面向法庭中心）', defaultPose: 'side', normalPose: 'side', widePose: 'side', focusPose: 'front', speakingPose: 'action',
     // SEATED at plaintiff chair #2: x−2.70 centred on SAME cushion, z1.46 on seat (centre1.381 plus 0.079 front); chair group behind bust, dock rail in front hides lower torso.
     placementXZ: [-2.700, 1.460], seatChair: 'FURN_Chair_Plaintiff_02', seatCenterXZ: [-2.708, 1.381], baselineLiftY: 0.45,
@@ -88,8 +90,10 @@ export const ROLE_CONFIG = Object.freeze({
   lawyer_d: {
     roleId: 'lawyer_d', label: '辩护人', roleZh: '辩护人（女）', group: 'defendant',
     anchor: 'ANCHOR_Defendant_Inner', adultStatureMeters: 1.68,
-    // −18.0% against v2 1.36 m; moved back behind the rail, right/inward and off the defendant sign.
-    spriteHeightMeters: 1.1152, previousHeightMeters: 1.36, reducePercent: 18.0,
+    // −18.0% against v2 1.36 m；再下调到 1.020 m 与同席男性视觉比例接近
+    spriteHeightMeters: 1.050, previousHeightMeters: 1.1152, reducePercent: 5.8,
+    // 立绘横向加宽：与同席男被告（defendant）的肩宽比例对齐
+    spriteWidthScale: 1.12,
     facingYawDeg: -90, facingLabel: '朝左（面向法庭中心）', defaultPose: 'side', normalPose: 'side', widePose: 'side', focusPose: 'front', speakingPose: 'speak',
     // SEATED at defendant chair #1: seat-centre z0.32, x+2.70 与外侧被告同深度（话筒距离同为 0.37m）；椅背后移，不在铭牌前。
     placementXZ: [2.700, 0.320], seatChair: 'FURN_Chair_Defendant_01', seatCenterXZ: [2.708, 0.322], baselineLiftY: 0.45,

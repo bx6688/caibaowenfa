@@ -66,6 +66,7 @@ const progressBar = document.getElementById('progress-bar');
 const ttsToggle = document.getElementById('tts-toggle');
 const startBtn = document.getElementById('start-btn');
 const stopBtn = document.getElementById('stop-btn');
+const resumeBtn = document.getElementById('resume-btn');
 const caseInput = document.getElementById('case-input');
 const debateRoundsInput = document.getElementById('debate-rounds');
 const interruptBtn = document.getElementById('interrupt-judge-btn');
@@ -213,6 +214,7 @@ const trial = {
   running: false,
   finished: false,
   stopped: false,
+  paused: false,   // 停止后是否还能「恢复庭审」
   total: 0,
   done: 0,
   phase: ''
@@ -366,6 +368,8 @@ function playGavelFallback() {
 const speechQueue = [];
 let speaking = false;
 let activeAudio = null;
+let speechRun = 0; // 播报批次：停止/恢复时递增，让仍在请求或排队中的语音立刻作废
+let activeTtsAbort = null; // 进行中的 TTS 请求，停止时直接中断，避免后台继续合成
 // roleKey -> 等待绑定到语音任务的气泡收起回调（开启播报时气泡保留到播完）
 const pendingBubbleHold = {};
 // roleKey -> true 表示该角色气泡需保留到其语音播完，期间不被其他角色发言打断收起
@@ -381,6 +385,11 @@ function enqueueSpeech(text, roleKey) {
 }
 
 function stopSpeech() {
+  speechRun += 1; // 让进行中的 TTS 请求/播放立刻作废，停止后不会又冒出一段语音
+  if (activeTtsAbort) {
+    try { activeTtsAbort.abort(); } catch (e) {}
+    activeTtsAbort = null;
+  }
   // 触发被丢弃任务与未绑定任务的回调，避免气泡卡住不收起
   speechQueue.forEach((job) => { if (job.done) job.done(); });
   speechQueue.length = 0;
@@ -397,14 +406,16 @@ function stopSpeech() {
 }
 
 async function runSpeechQueue() {
+  const myRun = speechRun;
   speaking = true;
-  while (speechQueue.length) {
+  while (speechQueue.length && myRun === speechRun) {
     const job = speechQueue.shift();
     try {
-      await speakTextStream(job.text, job.roleKey);
+      await speakTextStream(job.text, job.roleKey, myRun);
     } catch (e) {
-      console.warn('语音播报失败：', e.message);
+      if (myRun === speechRun) console.warn('语音播报失败：', e.message);
     }
+    if (myRun !== speechRun) break; // 已被停止，丢弃剩余任务
     if (job.done) job.done(); // 该角色语音播完，收起对应气泡
   }
   speaking = false;
@@ -421,21 +432,31 @@ function base64ToBytes(b64) {
   return bytes;
 }
 
-async function speakTextStream(text, roleKey) {
-  const resp = await fetch('/api/tts/stream', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, role: roleKey })
-  });
+async function speakTextStream(text, roleKey, myRun) {
+  const ctl = new AbortController();
+  activeTtsAbort = ctl;
+  let resp;
+  try {
+    resp = await fetch('/api/tts/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, role: roleKey }),
+      signal: ctl.signal
+    });
+  } finally {
+    if (activeTtsAbort === ctl) activeTtsAbort = null;
+  }
   if (!resp.ok) throw new Error(`TTS 请求失败 ${resp.status}`);
+  if (myRun !== undefined && myRun !== speechRun) return; // 已停止：丢弃这段语音，不播放
 
   const mseReady = window.MediaSource && MediaSource.isTypeSupported && MediaSource.isTypeSupported('audio/mpeg');
-  if (mseReady) await playWithMediaSource(resp.body, text);
-  else await playWithBlob(resp.body, text);
+  if (mseReady) await playWithMediaSource(resp.body, text, myRun);
+  else await playWithBlob(resp.body, text, myRun);
 }
 
-function playWithMediaSource(body, text) {
+function playWithMediaSource(body, text, myRun) {
   return new Promise((resolve) => {
+    if (myRun !== undefined && myRun !== speechRun) { resolve(); return; }
     const ms = new MediaSource();
     const url = URL.createObjectURL(ms);
     const audio = new Audio(url);
@@ -477,6 +498,7 @@ function playWithMediaSource(body, text) {
     };
 
     ms.addEventListener('sourceopen', () => {
+      if (myRun !== undefined && myRun !== speechRun) { finish(); return; }
       try {
         sourceBuffer = ms.addSourceBuffer('audio/mpeg');
       } catch (e) {
@@ -492,6 +514,7 @@ function playWithMediaSource(body, text) {
     audio.addEventListener('error', finish, { once: true });
 
     parseSSE(body, ({ data }) => {
+      if (myRun !== undefined && myRun !== speechRun) { finish(); return; } // 已停止：立刻收声
       if (data && data.audio) {
         chunks.push(base64ToBytes(data.audio));
         pump();
@@ -506,11 +529,12 @@ function playWithMediaSource(body, text) {
   });
 }
 
-async function playWithBlob(body, text) {
+async function playWithBlob(body, text, myRun) {
   const chunks = [];
   await parseSSE(body, ({ data }) => {
     if (data && data.audio) chunks.push(base64ToBytes(data.audio));
   });
+  if (myRun !== undefined && myRun !== speechRun) return; // 已停止：不播放
   if (!chunks.length) return;
 
   const url = URL.createObjectURL(new Blob(chunks, { type: 'audio/mpeg' }));
@@ -930,12 +954,15 @@ function onMessagePaced(action, data) {
 
 // 接管询问也按同样节奏：上一条发言展示结束后再弹出
 async function askTakeoverPaced(role, step) {
+  const token = runToken;
   await msgDisplayDone;
+  if (token !== runToken) return null; // 已停止/重置，不再弹接管询问
   if (lastSpeechDoneAt) {
     const holdMs = ttsToggle.checked ? SPEECH_HOLD_MS : lastSpeechHoldMs;
     const wait = holdMs - (Date.now() - lastSpeechDoneAt);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   }
+  if (token !== runToken) return null;
   return askTakeover(role, step);
 }
 
@@ -1109,8 +1136,11 @@ window.onInterruptState = (active) => {
 
 // ---------- 停止庭审 ----------
 stopBtn.onclick = () => {
+  runToken += 1;        // 让排队中的消息立刻失效，停止后不再继续播下一条
+  stopTypewriter();     // 立刻掐断逐字输出，避免停不下来
   trial.stopped = true;
   trial.running = false;
+  trial.paused = true; // 允许「恢复庭审」从中断的这一步继续
   stopCourt();
   stopSpeech();
   markMsgDisplayDone(); // 中止后放行仍排在节奏队列里的残留下一条，避免队列卡死
@@ -1141,6 +1171,62 @@ stopBtn.onclick = () => {
   hideSceneTakeover();
   court3dStopAll();
   court3dPost({ type: 'view', view: 'wide' });
+  resumeBtn.hidden = false; // 显示「恢复庭审」，可从当前步骤继续
+};
+
+// ---------- 恢复庭审（从中止处继续） ----------
+resumeBtn.onclick = async () => {
+  if (trial.running || !trial.paused) return;
+  const token = ++runToken;
+
+  trial.paused = false;
+  trial.running = true;
+  trial.stopped = false;
+  trial.finished = false;
+  resumeBtn.hidden = true;
+
+  startBtn.disabled = true;
+  startBtn.textContent = '庭审进行中';
+  caseInput.disabled = true;
+  stopBtn.disabled = false;
+  interruptBtn.disabled = false;
+  liveDot.classList.add('on');
+  sceneStatus.classList.add('live');
+  sceneStatus.textContent = '庭审继续…';
+  scene.classList.remove('idle');
+  sceneStatus.classList.remove('idle');
+  updateTurnLabel();
+
+  try {
+    lastSpeechDoneAt = 0;
+    msgChain = Promise.resolve();
+    await runCourt({
+      resume: true,
+      onMessage: onMessagePaced,
+      onAskTakeover: askTakeoverPaced,
+      onSpeechDone: (roleKey, text) => enqueueSpeech(text, roleKey)
+    });
+    await msgChain;
+  } catch (e) {
+    console.error(e);
+    addSys(`发生错误：${e.message}`);
+  } finally {
+    if (token !== runToken) return;
+    trial.running = false;
+    if (!trial.stopped) {
+      trial.finished = true;
+      sceneStatus.classList.remove('live');
+      sceneStatus.textContent = '庭审结束';
+      updateTurnLabel();
+      updateProgress();
+      startBtn.disabled = false;
+      startBtn.textContent = '开庭';
+      caseInput.disabled = false;
+      stopBtn.disabled = true;
+      interruptBtn.disabled = true;
+      liveDot.classList.remove('on');
+    }
+  }
 };
 
 ttsToggle.onchange = () => {
@@ -1209,6 +1295,8 @@ function resetCourt(showToast) {
   caseInput.disabled = false;
   stopBtn.disabled = true;
   interruptBtn.disabled = true;
+  trial.paused = false;
+  resumeBtn.hidden = true;
 
   if (showToast) toast('庭审已重置，可重新开庭');
 }
@@ -1233,6 +1321,8 @@ startBtn.onclick = async () => {
   trial.running = true;
   trial.finished = false;
   trial.stopped = false;
+  trial.paused = false;
+  resumeBtn.hidden = true;
   trial.total = 11 + 2 * debateRounds;
   trial.done = 0;
   trial.phase = '';
