@@ -1,0 +1,848 @@
+{
+  "pipeline": "stage2c-fixed-manual-frames",
+  "generated": "2026-12-17 16:27:34",
+  "srcdir": "assets/source_chars_v2",
+  "outdir": "assets/chars/v3",
+  "materialColor": "0xffe4c8",
+  "bakedWarmBrownMix": 0.09,
+  "brightnessOverall": 0.92,
+  "whiteHighlightExtraRollOff": 0.09,
+  "alphaTest": 0.2,
+  "roles": {
+    "judge": {
+      "id": "judge",
+      "nameZh": "审判长",
+      "heightMeters": 1.19,
+      "frameWidthUnits": 1.46891,
+      "facingYawDeg": 0,
+      "focusPose": "action",
+      "speakingPose": "speak",
+      "locked": false,
+      "geometry": {
+        "canvasW": 632,
+        "canvasH": 512,
+        "headShoulderHeightPx": 300,
+        "topSafeMarginPx": 26,
+        "bottomBelowShoulderK": 0.62,
+        "shoulderLineYPx": 326,
+        "manualFramePolicy": "fixed width, height unchanged from aligned stage2b; only horizontal transparent padding/protruding tips cropped; zero resampling",
+        "supersededAutoWidthPx": 736,
+        "diagnosticAutoEnvelopeWidthNotUsed": 736
+      },
+      "states": {
+        "front": {
+          "file": "judge_front.png",
+          "source": "judge_front.webp",
+          "sourceSha256": "d39bb04e67460cdb3037cff33134427ed915e71268ee42b60e235d3050536394",
+          "sourceWidth": 1533,
+          "sourceHeight": 1453,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            185,
+            112,
+            1383,
+            1453
+          ],
+          "sourceShoulderRow": 738,
+          "sourceHeadShoulderPx": 626,
+          "shoulderFraction": 0.467,
+          "scaler": 0.47923,
+          "alphaBBoxOnFrame": [
+            36,
+            25,
+            586,
+            512
+          ],
+          "bytes": 301261,
+          "frameCropOffsetXFromV2": -52,
+          "outputSha256": "64c4cb8ed08ca976dc910864db602c5468a8f4a8c21c77844fdd3f4e6350cc0f",
+          "fixedMotionWidth": 632
+        },
+        "back": {
+          "file": "judge_back.png",
+          "source": "judge_back.webp",
+          "sourceSha256": "96fb113c10ca9720002779b9e7703a6ec4c1a90d493439476c7a29e74f5b8be9",
+          "sourceWidth": 2048,
+          "sourceHeight": 2048,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            297,
+            138,
+            1753,
+            2048
+          ],
+          "sourceShoulderRow": 921,
+          "sourceHeadShoulderPx": 783,
+          "shoulderFraction": 0.41,
+          "scaler": 0.38314,
+          "alphaBBoxOnFrame": [
+            47,
+            26,
+            588,
+            512
+          ],
+          "bytes": 236362,
+          "frameCropOffsetXFromV2": -52,
+          "outputSha256": "1a0c9f39c1ed7f516c6dc6300552feace026f160c3d2275383508d88930b7b88",
+          "fixedMotionWidth": 632
+        },
+        "side_left": {
+          "file": "judge_side_left.png",
+          "source": "judge_side_left.webp",
+          "sourceSha256": "b5d0edfd4ae6019438ea414b68f6e636853200e47e32c92b229b148e9670bd20",
+          "sourceWidth": 1846,
+          "sourceHeight": 1936,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            107,
+            125,
+            1691,
+            1936
+          ],
+          "sourceShoulderRow": 956,
+          "sourceHeadShoulderPx": 831,
+          "shoulderFraction": 0.459,
+          "scaler": 0.36101,
+          "alphaBBoxOnFrame": [
+            47,
+            26,
+            569,
+            512
+          ],
+          "bytes": 316561,
+          "frameCropOffsetXFromV2": -52,
+          "outputSha256": "c2317b89b990088d112a59e3968034c9cf991335345c5ed426f6bb79f6a97138",
+          "fixedMotionWidth": 632
+        },
+        "side_right": {
+          "file": "judge_side_right.png",
+          "source": "judge_side_right.webp",
+          "sourceSha256": "f128054f3a39058498a7005c383ecddfdd49dfaa4c8d7d1b15a03d5e25e5b04e",
+          "sourceWidth": 1530,
+          "sourceHeight": 1457,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            242,
+            88,
+            1443,
+            1457
+          ],
+          "sourceShoulderRow": 765,
+          "sourceHeadShoulderPx": 677,
+          "shoulderFraction": 0.495,
+          "scaler": 0.44313,
+          "alphaBBoxOnFrame": [
+            45,
+            26,
+            528,
+            512
+          ],
+          "bytes": 286917,
+          "frameCropOffsetXFromV2": -52,
+          "outputSha256": "6f8b8dda7c4b91f849a45981f884e025d9db08abf5f38d29dcedc75afc8d4067",
+          "fixedMotionWidth": 632
+        },
+        "speak": {
+          "file": "judge_speak.png",
+          "source": "judge_speak.webp",
+          "sourceSha256": "71d525f601e0e37b96653c29ee98a9e9b2c2452ddfd0f04b1fa23a0302618120",
+          "sourceWidth": 1536,
+          "sourceHeight": 1536,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            125,
+            106,
+            1376,
+            1465
+          ],
+          "sourceShoulderRow": 691,
+          "sourceHeadShoulderPx": 585,
+          "shoulderFraction": 0.431,
+          "scaler": 0.51282,
+          "alphaBBoxOnFrame": [
+            28,
+            26,
+            596,
+            512
+          ],
+          "bytes": 344094,
+          "frameCropOffsetXFromV2": -52,
+          "outputSha256": "c973b4621883ddf70b3a24619c871b05fed915aefe9b81efb1e2b136dcaa2a43",
+          "fixedMotionWidth": 632
+        },
+        "action": {
+          "file": "judge_action.png",
+          "source": "judge_action.webp",
+          "sourceSha256": "dd8614092e28cc34b984e9809fe4bff0021e832f889912b368cc00e9572da024",
+          "sourceWidth": 1529,
+          "sourceHeight": 1441,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            227,
+            176,
+            1342,
+            1441
+          ],
+          "sourceShoulderRow": 746,
+          "sourceHeadShoulderPx": 570,
+          "shoulderFraction": 0.451,
+          "scaler": 0.52632,
+          "alphaBBoxOnFrame": [
+            24,
+            25,
+            594,
+            512
+          ],
+          "bytes": 346142,
+          "frameCropOffsetXFromV2": -52,
+          "outputSha256": "ef5cd5b973002da8792e55a40d674cdf4603ec4128c776dcc0bec5ad40787b4f",
+          "fixedMotionWidth": 632
+        }
+      }
+    },
+    "clerk": {
+      "id": "clerk",
+      "nameZh": "书记员",
+      "heightMeters": 0.792576,
+      "frameWidthUnits": 0.80016,
+      "facingYawDeg": -55,
+      "focusPose": "front",
+      "speakingPose": "front",
+      "locked": true,
+      "geometry": {
+        "canvasW": 422,
+        "canvasH": 418,
+        "headShoulderHeightPx": 205,
+        "topSafeMarginPx": 18,
+        "bottomBelowShoulderK": 0.95,
+        "shoulderLineYPx": 223,
+        "manualFramePolicy": "fixed width, height unchanged from aligned stage2b; only horizontal transparent padding/protruding tips cropped; zero resampling",
+        "supersededAutoWidthPx": 422,
+        "diagnosticAutoEnvelopeWidthNotUsed": 422
+      },
+      "states": {
+        "front": {
+          "file": "clerk_front.png",
+          "source": "clerk_front.png",
+          "sourceSha256": "c58e2d0331e33a12d513cf5bfe0385d9aa2f8d4ba26313199c6a2aa198c3a7e3",
+          "sourceWidth": 2080,
+          "sourceHeight": 1088,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            662,
+            76,
+            1433,
+            1088
+          ],
+          "sourceShoulderRow": 561,
+          "sourceHeadShoulderPx": 485,
+          "shoulderFraction": 0.48,
+          "scaler": 0.42268,
+          "alphaBBoxOnFrame": [
+            50,
+            18,
+            376,
+            418
+          ],
+          "bytes": 170722,
+          "frameCropOffsetXFromV2": 0,
+          "outputSha256": "d7c8d9dcc5b229cc35d81a5f7c04c066c20a03660e66c75a9792ffd59d5d1fb0",
+          "fixedMotionWidth": 422
+        },
+        "back": {
+          "file": "clerk_back.png",
+          "source": "clerk_back.webp",
+          "sourceSha256": "ed844d819a3eafb409674aad535e0882901fc52957fbb78ace43f5568bdb9a1d",
+          "sourceWidth": 2048,
+          "sourceHeight": 2048,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            388,
+            131,
+            1652,
+            2048
+          ],
+          "sourceShoulderRow": 1005,
+          "sourceHeadShoulderPx": 874,
+          "shoulderFraction": 0.456,
+          "scaler": 0.23455,
+          "alphaBBoxOnFrame": [
+            65,
+            18,
+            359,
+            418
+          ],
+          "bytes": 109506,
+          "frameCropOffsetXFromV2": 0,
+          "outputSha256": "acce773a0dfc1a5579d4cba1c0d89f07b9b5f3bb9b52f5bae0bf49cb8dc55a49",
+          "fixedMotionWidth": 422
+        },
+        "side_left": {
+          "file": "clerk_side_left.png",
+          "source": "clerk_side_left.webp",
+          "sourceSha256": "86d92f29a5a8b87089dcc0d0cb31d366151b5ed2339945219ebcc1b69d5f4ece",
+          "sourceWidth": 2041,
+          "sourceHeight": 1939,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            414,
+            147,
+            1548,
+            1939
+          ],
+          "sourceShoulderRow": 962,
+          "sourceHeadShoulderPx": 815,
+          "shoulderFraction": 0.455,
+          "scaler": 0.25153,
+          "alphaBBoxOnFrame": [
+            20,
+            18,
+            305,
+            418
+          ],
+          "bytes": 144654,
+          "frameCropOffsetXFromV2": 0,
+          "outputSha256": "0bb17781757193cfb7a0fad4a62b9eb74cd31deb85cfa757f47c90b146b3cf60",
+          "fixedMotionWidth": 422
+        },
+        "side_right": {
+          "file": "clerk_side_right.png",
+          "source": "clerk_side_right.webp",
+          "sourceSha256": "4ca08b2b5047152d5b356ab6fef3bf89e4b6f05df5ca3c71355b6b507d3ba87c",
+          "sourceWidth": 1529,
+          "sourceHeight": 1451,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            386,
+            110,
+            1255,
+            1451
+          ],
+          "sourceShoulderRow": 720,
+          "sourceHeadShoulderPx": 610,
+          "shoulderFraction": 0.455,
+          "scaler": 0.33607,
+          "alphaBBoxOnFrame": [
+            114,
+            18,
+            406,
+            418
+          ],
+          "bytes": 138782,
+          "frameCropOffsetXFromV2": 0,
+          "outputSha256": "b5f6aaecb4614079a32dfb6501220981d474e0b7732f58f68915616c82932ce4",
+          "fixedMotionWidth": 422
+        }
+      }
+    },
+    "lawyer_p": {
+      "id": "lawyer_p",
+      "nameZh": "原告律师",
+      "heightMeters": 1.1152,
+      "frameWidthUnits": 0.75938,
+      "facingYawDeg": 90,
+      "focusPose": "side_action",
+      "speakingPose": "side_action",
+      "locked": false,
+      "geometry": {
+        "canvasW": 350,
+        "canvasH": 514,
+        "headShoulderHeightPx": 210,
+        "topSafeMarginPx": 20,
+        "bottomBelowShoulderK": 1.35,
+        "shoulderLineYPx": 230,
+        "manualFramePolicy": "fixed width, height unchanged from aligned stage2b; only horizontal transparent padding/protruding tips cropped; zero resampling",
+        "supersededAutoWidthPx": 568,
+        "diagnosticAutoEnvelopeWidthNotUsed": 568
+      },
+      "states": {
+        "front": {
+          "file": "lawyer_p_front.png",
+          "source": "lawyer_p_front.webp",
+          "sourceSha256": "9f9f4cba8fdaf4ecbbde12ebd2e63eeffea316021eb12ee69f455f1137e8f891",
+          "sourceWidth": 2045,
+          "sourceHeight": 1932,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            451,
+            101,
+            1579,
+            1932
+          ],
+          "sourceShoulderRow": 811,
+          "sourceHeadShoulderPx": 710,
+          "shoulderFraction": 0.388,
+          "scaler": 0.29577,
+          "alphaBBoxOnFrame": [
+            4,
+            20,
+            338,
+            514
+          ],
+          "bytes": 173629,
+          "frameCropOffsetXFromV2": -109,
+          "outputSha256": "1d7ced78918aead54e5bb17659f8c4e44450d57cf859f782719e30dd41b2404d",
+          "fixedMotionWidth": 350
+        },
+        "side": {
+          "file": "lawyer_p_side.png",
+          "source": "lawyer_p_side.webp",
+          "sourceSha256": "9e6b2620535a63dddfe9228ddea2cebc0641a574dfd50d9cda39d2aed7db94b0",
+          "sourceWidth": 1523,
+          "sourceHeight": 1449,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            452,
+            70,
+            1416,
+            1449
+          ],
+          "sourceShoulderRow": 628,
+          "sourceHeadShoulderPx": 558,
+          "shoulderFraction": 0.405,
+          "scaler": 0.37634,
+          "alphaBBoxOnFrame": [
+            79,
+            20,
+            350,
+            514
+          ],
+          "bytes": 148105,
+          "frameCropOffsetXFromV2": -109,
+          "outputSha256": "bcab60877a75c6fe324ae187360529043e6fb0aebb09899261774fbc9a334df7",
+          "fixedMotionWidth": 350
+        },
+        "side_action": {
+          "file": "lawyer_p_side_action.png",
+          "source": "lawyer_p_side_action.webp",
+          "sourceSha256": "715ff1e5bac59f3bc19fc6db9bfc6c1fb09eaaaaaeff4e87583ac24204caa173",
+          "sourceWidth": 1532,
+          "sourceHeight": 1452,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            308,
+            113,
+            1245,
+            1452
+          ],
+          "sourceShoulderRow": 675,
+          "sourceHeadShoulderPx": 562,
+          "shoulderFraction": 0.42,
+          "scaler": 0.37367,
+          "alphaBBoxOnFrame": [
+            48,
+            20,
+            350,
+            514
+          ],
+          "bytes": 150481,
+          "frameCropOffsetXFromV2": -109,
+          "outputSha256": "5848fc18941be3c06f1d76f1339809bcc37585c4e7b33852b10891c02ed43595",
+          "fixedMotionWidth": 350
+        },
+        "back": {
+          "file": "lawyer_p_back.png",
+          "source": "lawyer_p_back.webp",
+          "sourceSha256": "7b1dbb2af30ebc1e8599546be8877c8e87a426d22b9b50442ce564ab96c5bbab",
+          "sourceWidth": 2048,
+          "sourceHeight": 2048,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            466,
+            101,
+            1563,
+            2048
+          ],
+          "sourceShoulderRow": 802,
+          "sourceHeadShoulderPx": 701,
+          "shoulderFraction": 0.36,
+          "scaler": 0.29957,
+          "alphaBBoxOnFrame": [
+            10,
+            20,
+            339,
+            514
+          ],
+          "bytes": 138297,
+          "frameCropOffsetXFromV2": -109,
+          "outputSha256": "21bba0d8210d8a750bc39a4ce6bf7f81af6e37d3145f9d80917bebb693ef5576",
+          "fixedMotionWidth": 350
+        }
+      }
+    },
+    "plaintiff": {
+      "id": "plaintiff",
+      "nameZh": "原告",
+      "heightMeters": 1.1658,
+      "frameWidthUnits": 0.69531,
+      "facingYawDeg": 100,
+      "focusPose": "action",
+      "speakingPose": "action",
+      "locked": false,
+      "geometry": {
+        "canvasW": 300,
+        "canvasH": 503,
+        "headShoulderHeightPx": 210,
+        "topSafeMarginPx": 20,
+        "bottomBelowShoulderK": 1.3,
+        "shoulderLineYPx": 230,
+        "manualFramePolicy": "fixed width, height unchanged from aligned stage2b; only horizontal transparent padding/protruding tips cropped; zero resampling",
+        "supersededAutoWidthPx": 334,
+        "diagnosticAutoEnvelopeWidthNotUsed": 334
+      },
+      "states": {
+        "front": {
+          "file": "plaintiff_front.png",
+          "source": "plaintiff_front.png",
+          "sourceSha256": "ad8cae8c6a4c8a36093db3cead5277fc638d29dd00f34e4061917729aa9d106e",
+          "sourceWidth": 2080,
+          "sourceHeight": 1088,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            787,
+            73,
+            1319,
+            1088
+          ],
+          "sourceShoulderRow": 459,
+          "sourceHeadShoulderPx": 386,
+          "shoulderFraction": 0.381,
+          "scaler": 0.54404,
+          "alphaBBoxOnFrame": [
+            2,
+            19,
+            290,
+            503
+          ],
+          "bytes": 210185,
+          "frameCropOffsetXFromV2": -17,
+          "outputSha256": "ea9636e240cd792039a82efebf028e4e333904550212ae684eb33082e3412df4",
+          "fixedMotionWidth": 300
+        },
+        "side": {
+          "file": "plaintiff_side.png",
+          "source": "plaintiff_side.png",
+          "sourceSha256": "0f0cf8877c61c078af207a8169867eaf6eaa58acb38330f9cc757f5ed52bfdd8",
+          "sourceWidth": 2080,
+          "sourceHeight": 1088,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            857,
+            81,
+            1298,
+            1088
+          ],
+          "sourceShoulderRow": 463,
+          "sourceHeadShoulderPx": 382,
+          "shoulderFraction": 0.38,
+          "scaler": 0.54974,
+          "alphaBBoxOnFrame": [
+            58,
+            19,
+            297,
+            503
+          ],
+          "bytes": 189396,
+          "frameCropOffsetXFromV2": -17,
+          "outputSha256": "ecf8f4fbcc1417bea757f50651239c16a420f04c4e74cb680eac95de6fe71ff6",
+          "fixedMotionWidth": 300
+        },
+        "action": {
+          "file": "plaintiff_action.png",
+          "source": "plaintiff_action.png",
+          "sourceWidth": 300,
+          "sourceHeight": 503,
+          "sourceAlphaMode": "rgba",
+          "alphaBBoxOnFrame": [
+            2,
+            19,
+            290,
+            503
+          ],
+          "note": "新增：原告发言动作图，按原告正脸帧归一化"
+        }
+      }
+    },
+    "lawyer_d": {
+      "id": "lawyer_d",
+      "nameZh": "辩护人",
+      "heightMeters": 1.1152,
+      "frameWidthUnits": 1.02156,
+      "facingYawDeg": -90,
+      "focusPose": "speak",
+      "speakingPose": "speak",
+      "locked": false,
+      "geometry": {
+        "canvasW": 480,
+        "canvasH": 524,
+        "headShoulderHeightPx": 210,
+        "topSafeMarginPx": 20,
+        "bottomBelowShoulderK": 1.4,
+        "shoulderLineYPx": 230,
+        "manualFramePolicy": "fixed width, height unchanged from aligned stage2b; only horizontal transparent padding/protruding tips cropped; zero resampling",
+        "supersededAutoWidthPx": 572,
+        "diagnosticAutoEnvelopeWidthNotUsed": 572
+      },
+      "states": {
+        "front": {
+          "file": "lawyer_d_front.png",
+          "source": "lawyer_d_front.webp",
+          "sourceSha256": "c6e8e4b9782ef25521da23f8386ce583e7c3bcd32143d2a3eafa07c75e7547c9",
+          "sourceWidth": 2080,
+          "sourceHeight": 1088,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            731,
+            38,
+            1370,
+            1088
+          ],
+          "sourceShoulderRow": 480,
+          "sourceHeadShoulderPx": 442,
+          "shoulderFraction": 0.421,
+          "scaler": 0.47511,
+          "alphaBBoxOnFrame": [
+            84,
+            20,
+            388,
+            519
+          ],
+          "bytes": 234788,
+          "frameCropOffsetXFromV2": -46,
+          "outputSha256": "cc933d5039802f0220f847a86cfa4cce47b7f8a15cd93acd7ec741afc84d6405",
+          "fixedMotionWidth": 480
+        },
+        "side": {
+          "file": "lawyer_d_side.png",
+          "source": "lawyer_d_side.webp",
+          "sourceSha256": "0eadb5e93f6f10d7fd7ec549aea7b5e0171022e113be8e3e2cddea41e2a08b3a",
+          "sourceWidth": 1536,
+          "sourceHeight": 1446,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            612,
+            67,
+            1360,
+            1446
+          ],
+          "sourceShoulderRow": 654,
+          "sourceHeadShoulderPx": 587,
+          "shoulderFraction": 0.426,
+          "scaler": 0.35775,
+          "alphaBBoxOnFrame": [
+            89,
+            20,
+            357,
+            513
+          ],
+          "bytes": 179030,
+          "frameCropOffsetXFromV2": -46,
+          "outputSha256": "e59a3d655c253fa226f32f6adafd149571da2fcd644919b214b4424beedbab9d",
+          "fixedMotionWidth": 480
+        },
+        "speak": {
+          "file": "lawyer_d_speak.png",
+          "source": "lawyer_d_speak.webp",
+          "sourceSha256": "5e8f16c2d3c570569073290ebb62f58a22843b177d173a92f65436cac12488a9",
+          "sourceWidth": 2072,
+          "sourceHeight": 1027,
+          "sourceAlphaMode": "opaque-white-flood-matte",
+          "sourceTightBox": [
+            703,
+            46,
+            1418,
+            1027
+          ],
+          "sourceShoulderRow": 458,
+          "sourceHeadShoulderPx": 412,
+          "shoulderFraction": 0.42,
+          "scaler": 0.50971,
+          "alphaBBoxOnFrame": [
+            0,
+            20,
+            336,
+            520
+          ],
+          "bytes": 170705,
+          "frameCropOffsetXFromV2": -46,
+          "outputSha256": "025ed58a0575657ef09e2d3935766ba006066b478b3d738ad4e2bf69b3322ad0",
+          "fixedMotionWidth": 480
+        },
+        "back": {
+          "file": "lawyer_d_back.png",
+          "source": "lawyer_d_back.webp",
+          "sourceSha256": "71c373b4024f8fe7261866fab13c91547eb1e1554cf433cfee1a5c6d0aa22472",
+          "sourceWidth": 2048,
+          "sourceHeight": 2048,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            528,
+            98,
+            1502,
+            2048
+          ],
+          "sourceShoulderRow": 800,
+          "sourceHeadShoulderPx": 702,
+          "shoulderFraction": 0.36,
+          "scaler": 0.29915,
+          "alphaBBoxOnFrame": [
+            97,
+            20,
+            389,
+            524
+          ],
+          "bytes": 174562,
+          "frameCropOffsetXFromV2": -46,
+          "outputSha256": "953dd160e7d6f909a63a94525a92d2e1014dfec6a0cd31bf5ad4cba5cf8a6c04",
+          "fixedMotionWidth": 480
+        }
+      }
+    },
+    "defendant": {
+      "id": "defendant",
+      "nameZh": "被告",
+      "heightMeters": 1.173,
+      "frameWidthUnits": 0.97362,
+      "facingYawDeg": -100,
+      "focusPose": "speak",
+      "speakingPose": "speak",
+      "locked": false,
+      "geometry": {
+        "canvasW": 376,
+        "canvasH": 453,
+        "headShoulderHeightPx": 210,
+        "topSafeMarginPx": 20,
+        "bottomBelowShoulderK": 1.06,
+        "shoulderLineYPx": 230,
+        "manualFramePolicy": "fixed width, height unchanged from aligned stage2b; only horizontal transparent padding/protruding tips cropped; zero resampling",
+        "supersededAutoWidthPx": 394,
+        "diagnosticAutoEnvelopeWidthNotUsed": 394
+      },
+      "states": {
+        "front": {
+          "file": "defendant_front.png",
+          "source": "defendant_front.webp",
+          "sourceSha256": "90c3613d8528ca0d87ae71cb259207fde180c8c4c17222eb067d23507a781b08",
+          "sourceWidth": 1507,
+          "sourceHeight": 1478,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            344,
+            84,
+            1205,
+            1478
+          ],
+          "sourceShoulderRow": 602,
+          "sourceHeadShoulderPx": 518,
+          "shoulderFraction": 0.372,
+          "scaler": 0.40541,
+          "alphaBBoxOnFrame": [
+            9,
+            20,
+            358,
+            453
+          ],
+          "bytes": 209756,
+          "frameCropOffsetXFromV2": -9,
+          "outputSha256": "a35b82dca7535dd7dba8cc1a928231691633504aea5ab4cdd5f35f086fe49eec",
+          "fixedMotionWidth": 376
+        },
+        "side": {
+          "file": "defendant_side.png",
+          "source": "defendant_side.png",
+          "sourceSha256": "a965f3e0212228a8d0226b6a26180bbdde18ffe42b9bd5f6e07d2658e6d10cf1",
+          "sourceWidth": 2080,
+          "sourceHeight": 1088,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            916,
+            74,
+            1376,
+            1088
+          ],
+          "sourceShoulderRow": 563,
+          "sourceHeadShoulderPx": 489,
+          "shoulderFraction": 0.483,
+          "scaler": 0.42945,
+          "alphaBBoxOnFrame": [
+            75,
+            20,
+            273,
+            453
+          ],
+          "bytes": 150319,
+          "frameCropOffsetXFromV2": -9,
+          "outputSha256": "d5ad0a1d5576c0169978e0cee0093968f2a591a8ddfae97cd4fa3a77a8e40e7e",
+          "fixedMotionWidth": 376
+        },
+        "speak": {
+          "file": "defendant_speak.png",
+          "source": "defendant_speak.webp",
+          "sourceSha256": "9d0cc12686fbfedf0189aea1b995b2bec2a4ef921865d9255589bed1a99b21ff",
+          "sourceWidth": 2041,
+          "sourceHeight": 1936,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            507,
+            132,
+            1615,
+            1936
+          ],
+          "sourceShoulderRow": 803,
+          "sourceHeadShoulderPx": 671,
+          "shoulderFraction": 0.372,
+          "scaler": 0.31297,
+          "alphaBBoxOnFrame": [
+            13,
+            20,
+            360,
+            453
+          ],
+          "bytes": 217539,
+          "frameCropOffsetXFromV2": -9,
+          "outputSha256": "b3181f6430ae41586d15184b3e9aca13d96415eaa801ccb1d9541d4f9b698581",
+          "fixedMotionWidth": 376
+        },
+        "back": {
+          "file": "defendant_back.png",
+          "source": "defendant_back.webp",
+          "sourceSha256": "238629d19a4c5aabe3ecab42aaa966f1f3a4327ffcf5e6464d74599822fdbde9",
+          "sourceWidth": 2048,
+          "sourceHeight": 2048,
+          "sourceAlphaMode": "rgba",
+          "sourceTightBox": [
+            451,
+            117,
+            1586,
+            2048
+          ],
+          "sourceShoulderRow": 810,
+          "sourceHeadShoulderPx": 693,
+          "shoulderFraction": 0.359,
+          "scaler": 0.30303,
+          "alphaBBoxOnFrame": [
+            16,
+            20,
+            360,
+            453
+          ],
+          "bytes": 211308,
+          "frameCropOffsetXFromV2": -9,
+          "outputSha256": "878c0ae4718e7f704460582c11fac263a3b757fabf8a7756952c7053b9bb5773",
+          "fixedMotionWidth": 376
+        }
+      }
+    }
+  },
+  "missingStates": {
+    "plaintiff": [
+      "action",
+      "back"
+    ],
+    "defendant": [
+      "action"
+    ]
+  },
+  "note": "Missing states resolve through role.fallbacks; no pixels are invented or mirrored. More plaintiff views can be added later.",
+  "fixedFrameRule": "MANUAL width per role; no alpha-envelope auto width; uniform head/shoulder scale only; bottom+y align retained; pixels cropped/padded horizontally without resampling"
+}
