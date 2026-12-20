@@ -1167,6 +1167,11 @@ app.post('/api/asr', async (req, res) => {
 });
 
 const PORT = process.env.PORT || 10000;
+// 健康检查：用于外部探活（避免免费实例休眠后长时间冷启动）与部署自检
+app.get('/health', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, uptime: Math.round(process.uptime()), ts: Date.now() });
+});
 app.listen(PORT, () => {
   console.log(`服务启动成功，端口：${PORT}`);
 });
